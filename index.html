@@ -32,7 +32,7 @@ body{font-family:'Noto Sans Telugu','Inter',system-ui,sans-serif;background:#fff
 <script type="text/babel">
 const { useState } = React;
 
-const CATS = ["హైదరాబాద్","తెలంగాణ","వైరల్","క్రైమ్","రాజకీయాలు","వినోదం"];
+const CATS = ["హైదరాబాద్","తెలంగాణ","వైరల్","క్రైమ్","రాజకీయాలు","వినోదం","సినిమా","క్రీడలు","ఉద్యోగాలు / విద్య","వ్యాపారం / బంగారం ధరలు"];
 const STYLE = {
   "హైదరాబాద్":["from-rose-600 to-orange-500","🏙️"],
   "తెలంగాణ":["from-emerald-600 to-teal-500","🌾"],
@@ -40,6 +40,10 @@ const STYLE = {
   "క్రైమ్":["from-slate-800 to-red-700","🚨"],
   "రాజకీయాలు":["from-indigo-700 to-blue-500","🏛️"],
   "వినోదం":["from-amber-500 to-red-500","🎬"],
+  "సినిమా":["from-violet-600 to-pink-500","🎬"],
+  "క్రీడలు":["from-blue-600 to-cyan-500","🏏"],
+  "ఉద్యోగాలు / విద్య":["from-indigo-600 to-violet-500","🎓"],
+  "వ్యాపారం / బంగారం ధరలు":["from-amber-600 to-yellow-500","📈"],
 };
 const SEED = [
   {id:1,v:"jNQXAC9IVRw",cat:"హైదరాబాద్",t:"హైదరాబాద్‌లో భారీ వర్షం: లోతట్టు ప్రాంతాలు జలమయం, నగరంలో ట్రాఫిక్ స్తంభన",d:"గత రెండు గంటలుగా కురుస్తున్న వర్షానికి నగరంలోని పలు కాలనీల్లో రోడ్లపైకి నీరు చేరింది. అధికారులు అప్రమత్తంగా ఉండాలని సూచించారు.",time:"30 నిమిషాల క్రితం"},
@@ -83,6 +87,7 @@ async function saveNews(list){
 const ytId = u => { u=(u||"").trim(); const m=/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/.exec(u); return m?m[1]:(/^[\w-]{11}$/.test(u)?u:""); };
 const UI = {
   "హైదరాబాద్":{hi:"हैदराबाद",en:"Hyderabad"},"తెలంగాణ":{hi:"तेलंगाना",en:"Telangana"},"వైరల్":{hi:"वायरल",en:"Viral"},"క్రైమ్":{hi:"क्राइम",en:"Crime"},"రాజకీయాలు":{hi:"राजनीति",en:"Politics"},"వినోదం":{hi:"मनोरंजन",en:"Entertainment"},
+  "సినిమా":{hi:"सिनेमा",en:"Cinema"},"క్రీడలు":{hi:"खेल",en:"Sports"},"ఉద్యోగాలు / విద్య":{hi:"नौकरियां / शिक्षा",en:"Jobs / Education"},"వ్యాపారం / బంగారం ధరలు":{hi:"व्यापार / सोने के भाव",en:"Business / Gold Rates"},
   "ముఖ్యాంశాలు":{hi:"मुख्य खबरें",en:"Top Stories"},"బ్రేకింగ్":{hi:"ब्रेकिंग",en:"BREAKING"},"తాజా వార్తలు":{hi:"ताज़ा खबरें",en:"Latest News"},"వార్తలు":{hi:"समाचार",en:"News"},"హోమ్":{hi:"होम",en:"Home"},
   "షేర్ చేయండి":{hi:"शेयर करें",en:"Share"},"లింక్ కాపీ":{hi:"लिंक कॉपी",en:"Copy link"},"సంబంధిత వార్తలు":{hi:"संबंधित खबरें",en:"Related News"},"వీడియో చూడండి":{hi:"वीडियो देखें",en:"Watch video"},
   "HT9 డెస్క్":{hi:"HT9 डेस्क",en:"HT9 Desk"},"సవరణ":{hi:"सुधार",en:"Correction"},"అధికారి":{hi:"अधिकारी",en:"Official"},"ఈ వార్త ఎలా ఉంది?":{hi:"यह खबर कैसी लगी?",en:"How was this story?"},
@@ -341,8 +346,8 @@ function Article({n}){
 }
 
 const X = (te,hi,en) => LANG==="hi"?hi:LANG==="en"?en:te;
-const SOCIAL = {ig:"https://www.instagram.com/hyderabad_times9/",yt:"https://www.youtube.com/",wa:"https://www.whatsapp.com/channel/"};
-const PGS = ["about","contact","privacy","terms","tip","saved"];
+const SOCIAL = {ig:"https://www.instagram.com/hyderabad_times9/",yt:"https://youtube.com/@htninetelugu",wa:"https://whatsapp.com/channel/0029VbDQTirAO7RDX0lzz10s",fb:"https://www.facebook.com/share/1CJwpWzNQd/"};
+const PGS = ["about","contact","privacy","terms","tip","saved","advertise"];
 const pgOf = () => { const h=location.hash.slice(1); return PGS.includes(h)?h:null; };
 const addInbox = (k,item) => { const o=jget("ht9_inbox_v1",{}); (o[k]=o[k]||[]).unshift({...item,at:new Date().toISOString()}); jset("ht9_inbox_v1",o); };
 const card = "border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4";
@@ -481,6 +486,7 @@ function Tip(){
   return <div className="max-w-xl mx-auto"><h1 className="text-2xl font-extrabold">{X("వార్త పంపండి","खबर भेजें","Send a news tip")}</h1><p className="mt-4 text-neutral-500">{X("ఈ సదుపాయం ప్రస్తుతం అందుబాటులో లేదు.","यह सुविधा अभी उपलब्ध नहीं है।","This feature is currently unavailable.")}</p></div>;
 }
 function Page({k}){
+  if(k==="advertise") return <div className="max-w-3xl mx-auto"><h1 className="text-3xl font-extrabold">{X("మాతో ప్రకటన ఇవ్వండి","हमारे साथ विज्ञापन दें","Advertise With Us")}</h1><p className="mt-5 leading-8">{X("మీ వ్యాపారం లేదా బ్రాండ్‌ను HT9 ప్రేక్షకులకు పరిచయం చేయండి. ప్రకటనలు, బ్రాండ్ భాగస్వామ్యాల గురించి మాట్లాడేందుకు Instagram ద్వారా మాకు సందేశం పంపండి.","HT9 दर्शकों तक अपने व्यवसाय या ब्रांड को पहुँचाएं। विज्ञापन और ब्रांड साझेदारी के लिए हमें Instagram पर संदेश भेजें।","Introduce your business or brand to HT9 readers. Message us on Instagram to discuss advertising and brand partnerships.")}</p><a href={SOCIAL.ig} target="_blank" rel="noopener noreferrer" className="inline-block mt-5 bg-red-600 text-white font-bold px-5 py-3 rounded-lg">{X("Instagram లో సందేశం పంపండి","Instagram पर संदेश भेजें","Message us on Instagram")}</a></div>;
   if(k==="saved") return <Saved/>;
   if(k==="tip") return <Tip/>;
   const [t,b] = PAGES[k];
@@ -702,7 +708,11 @@ function ExternalNews({active}){
     "వైరల్":/viral|social media|trending|వైరల్|సోషల్ మీడియా|वायरल/i,
     "క్రైమ్":/crime|arrest|police|murder|fraud|court|assault|theft|cybercrime|నేరం|అరెస్టు|పోలీసు|హత్య|కోర్టు|మోసం|పోలీసులు|पुलिस|अपराध|गिरफ्तार|हत्या|अदालत/i,
     "రాజకీయాలు":/politic|election|minister|government|congress|bjp|party|assembly|రాజకీయ|ఎన్నిక|మంత్రి|ప్రభుత్వ|కాంగ్రెస్|బీజేపీ|జగన్|కేసీఆర్|చంద్రబాబు|చुनाव|सरकार|मंत्री|राजनीति|संसद/i,
-    "వినోదం":/film|movie|cinema|actor|actress|entertainment|సినిమా|సినీ|టాలీవుడ్|నటుడు|నటి|ఫిల్మ్|फिल्म|अभिनेता|सिनेमा|मनोरंजन/i
+    "వినోదం":/film|movie|cinema|actor|actress|entertainment|సినిమా|సినీ|టాలీవుడ్|నటుడు|నటి|ఫిల్మ్|फिल्म|अभिनेता|सिनेमा|मनोरंजन/i,
+    "సినిమా":/film|movie|cinema|actor|actress|tollywood|bollywood|సినిమా|సినీ|టాలీవుడ్|నటుడు|నటి|फिल्म|अभिनेता|सिनेमा/i,
+    "క్రీడలు":/sport|cricket|football|ipl|olympic|match|క్రీడ|క్రికెట్|మ్యాచ్|खेल|क्रिकेट|मैच/i,
+    "ఉద్యోగాలు / విద్య":/job|recruitment|vacancy|education|exam|school|college|university|ఉద్యోగ|నియామక|విద్య|పరీక్ష|పాఠశాల|नौकरी|भर्ती|शिक्षा|परीक्षा/i,
+    "వ్యాపారం / బంగారం ధరలు":/business|economy|market|gold|silver|price|finance|వ్యాపార|బంగారం|వెండి|ధర|ఆర్థిక|कारोबार|व्यापार|सोना|चांदी|कीमत/i
   };
   const all=Object.entries(feed.sections).flatMap(([section,items])=>items.filter(matchesNewsLanguage).map(item=>({...item,section})));
   const selected=all.find(item=>item.url===storyUrl);
@@ -791,6 +801,7 @@ function App(){
       <LangBar lang={lang} set={setLang}/>
       <Ticker/>
       <Header active={active} setActive={pick} tools={tools}/>
+      <div className="max-w-6xl mx-auto px-4 pt-3 flex flex-wrap items-center gap-3 text-sm"><a href={SOCIAL.wa} target="_blank" rel="noopener noreferrer" className="bg-green-700 hover:bg-green-800 text-white font-bold px-4 py-2 rounded-full">WhatsApp Channel Join ↗</a><a href="#advertise" className="font-semibold text-red-600 hover:underline">{X("మాతో ప్రకటన ఇవ్వండి","हमारे साथ विज्ञापन दें","Advertise With Us")}</a></div>
       {q!==null && <SearchPanel q={q} setQ={setQ}/>}
       {syncStatus && <div role="status" className="bg-amber-100 text-amber-900 text-center text-sm p-2">{syncStatus}</div>}
       <main className="max-w-6xl mx-auto px-4 py-6">
@@ -799,6 +810,8 @@ function App(){
       <footer className="mt-10 bg-neutral-900 text-neutral-400 text-center text-xs py-6">
         <div className="text-white font-black text-lg" style={{fontFamily:"Inter,sans-serif"}}>HT9</div>
         <div className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1">{[["about",X("మా గురించి","हमारे बारे में","About")],["contact",X("సంప్రదించండి","संपर्क","Contact")],["privacy",X("ప్రైవసీ","गोपनीयता","Privacy")],["terms",X("నిబంధనలు","शर्तें","Terms")],["tip",X("వార్త పంపండి","खबर भेजें","Send a tip")]].map(([h,l])=><a key={h} href={"#"+h} className="hover:text-white">{l}</a>)}</div>
+        <div className="mt-4 flex flex-wrap justify-center gap-4 text-sm text-white">{[["WhatsApp",SOCIAL.wa],["YouTube",SOCIAL.yt],["Instagram",SOCIAL.ig],["Facebook",SOCIAL.fb]].map(([label,url])=><a key={label} href={url} target="_blank" rel="noopener noreferrer" className="hover:underline">{label} ↗</a>)}</div>
+        <a href="#advertise" className="inline-block mt-3 hover:text-white underline">{X("మాతో ప్రకటన ఇవ్వండి","हमारे साथ विज्ञापन दें","Advertise With Us")}</a><br/>
         <a href="#admin" className="inline-block mt-1 opacity-50 hover:opacity-100 underline">Admin</a>
         <div className="mt-1">© 2026 హైదరాబాద్ టైమ్స్ 9. అన్ని హక్కులు ప్రత్యేకించబడ్డాయి.</div>
       </footer>
