@@ -14,7 +14,8 @@ DOMAINS = {
     "thehansindia.com", "deccanchronicle.com", "newindianexpress.com",
 }
 QUERIES = {
-    "local": ("search", {"query": "Hyderabad OR Telangana", "language": "en", "page_size": 20}),
+    "local": ("search", {"keywords": "Hyderabad", "language": "en", "page_size": 20}),
+    "regional": ("search", {"keywords": "Telangana", "language": "en", "page_size": 20}),
     "national": ("search", {"keywords": "India", "language": "en", "page_size": 20}),
     "international": ("search", {"domain": "bbc.com", "language": "en", "page_size": 20}),
 }
@@ -50,8 +51,10 @@ def main():
     sections = {}
     for section, query in QUERIES.items():
         sections[section] = fetch(*query)
-        if not sections[section]:
+        if not sections[section] and section != "regional":
             raise ValueError("No trusted headlines returned for " + section)
+    existing = {item["url"] for item in sections["local"]}
+    sections["local"].extend(item for item in sections.pop("regional") if item["url"] not in existing)
     payload = {"updated_at": datetime.now(timezone.utc).isoformat(), "sections": sections}
     with open("news.json.tmp", "w", encoding="utf-8") as output:
         json.dump(payload, output, ensure_ascii=False, indent=2)
