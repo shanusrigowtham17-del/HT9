@@ -6,7 +6,7 @@
 <title>Hyderabad Times 9 - HT9</title>
 <meta name="description" content="హైదరాబాద్, తెలంగాణ తాజా తెలుగు వార్తలు: క్రైమ్, రాజకీయాలు, వైరల్, వినోదం — HT9">
 <meta property="og:site_name" content="Hyderabad Times 9 - HT9">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Telugu:wght@400;600;800&family=Inter:wght@600;800;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Telugu:wght@400;600;800&family=Inter:wght@400;500;600;700;800&display=swap">
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script>tailwind.config={darkMode:'class'}</script>
 <script>try{var t=localStorage.getItem("ht9_theme")||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");document.documentElement.classList.toggle("dark",t==="dark")}catch(e){}</script>
@@ -21,6 +21,15 @@ body{font-family:'Noto Sans Telugu','Inter',system-ui,sans-serif;background:#fff
 @keyframes pulse2{0%,100%{opacity:1}50%{opacity:.3}}
 .live{animation:pulse2 1.2s infinite}
 .nav::-webkit-scrollbar{display:none}
+.nav{scrollbar-width:none}
+body{font-weight:400;line-height:1.6}
+a,button{transition:color .18s ease,background-color .18s ease,border-color .18s ease,box-shadow .18s ease}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #dc2626;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.ticker,.live{animation:none}*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+.editorial-heading{font-weight:600;letter-spacing:-.025em;line-height:1.35}
+.story-card{transition:border-color .18s ease,transform .18s ease,box-shadow .18s ease}
+.story-card:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(0,0,0,.06)}
+@media(max-width:640px){.story-card:hover{transform:none}}
 </style>
 </head>
 <body class="text-neutral-900 dark:text-neutral-100">
@@ -164,12 +173,12 @@ function Ticker(){
 
 function Header({active,setActive,tools}){
   return (
-    <header className="sticky top-0 z-30 bg-white/90 dark:bg-neutral-950/90 backdrop-blur border-b border-neutral-200 dark:border-neutral-800">
+    <header className="sticky top-0 z-30 bg-white/95 dark:bg-neutral-950/95 backdrop-blur border-b border-neutral-200 dark:border-neutral-800">
       <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
         <a href="#" onClick={e=>{e.preventDefault();setActive(null)}} className="flex items-center gap-3">
           <div className="bg-red-600 text-white font-black text-2xl tracking-tight px-3 py-1 rounded-lg" style={{fontFamily:"Inter,sans-serif"}}>HT9</div>
           <div className="leading-tight hidden sm:block">
-            <div className="font-extrabold text-lg">హైదరాబాద్ టైమ్స్ 9</div>
+            <div className="font-semibold text-base tracking-tight">హైదరాబాద్ టైమ్స్ 9</div>
             <div className="text-xs text-neutral-500" style={{fontFamily:"Inter,sans-serif"}}>Hyderabad Times 9</div>
           </div>
         </a>
@@ -178,7 +187,7 @@ function Header({active,setActive,tools}){
       </div>
       <nav className="border-t border-neutral-200 dark:border-neutral-800">
         <div className="nav max-w-6xl mx-auto px-2 flex overflow-x-auto">
-          <button onClick={()=>setActive(null)} className={`px-4 py-2.5 text-sm font-semibold whitespace-nowrap border-b-2 ${active===null?"border-red-600 text-red-600":"border-transparent hover:text-red-600"}`}>{L("ముఖ్యాంశాలు")}</button>
+          <button onClick={()=>setActive(null)} className={`px-3.5 py-3 text-sm font-medium whitespace-nowrap border-b-2 ${active===null?"border-red-600 text-red-600":"border-transparent hover:text-red-600"}`}>{L("ముఖ్యాంశాలు")}</button>
           {CATS.map(c=>(
             <button key={c} onClick={()=>setActive(c)} className={`px-4 py-2.5 text-sm font-semibold whitespace-nowrap border-b-2 ${active===c?"border-red-600 text-red-600":"border-transparent hover:text-red-600"}`}>{L(c)}</button>
           ))}
@@ -385,12 +394,12 @@ const Widgets = () => {
     if(!Number.isFinite(fetched) || !Number.isFinite(source) || Date.now()-fetched>36*3600000 || Date.now()-source>48*3600000) return null;
     return new Intl.NumberFormat("en-IN",{maximumFractionDigits:2}).format(entry.value)+" "+entry.unit;
   };
-  return <section className="border border-neutral-200 dark:border-neutral-700 rounded-xl px-3 py-3" aria-label={X("హైదరాబాద్ నేడు","आज हैदराबाद","Hyderabad Today")}>
-    <h2 className="font-bold text-sm">📍 {X("హైదరాబాద్ నేడు","आज हैदराबाद","Hyderabad Today")}</h2>
+  return <section className="border border-neutral-200 dark:border-neutral-700 rounded-xl px-4 py-3" aria-label={X("హైదరాబాద్ నేడు","आज हैदराबाद","Hyderabad Today")}>
+    <h2 className="font-semibold text-sm">📍 {X("హైదరాబాద్ నేడు","आज हैदराबाद","Hyderabad Today")}</h2>
     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 mt-2">
-      {rates.map(([key,icon,label])=>{const entry=data?.values?.[key],value=format(entry);return <div key={key} className="bg-neutral-100 dark:bg-neutral-800 rounded-lg py-1.5 px-2 text-center">
+      {rates.map(([key,icon,label])=>{const entry=data?.values?.[key],value=format(entry);return <div key={key} className="bg-neutral-100 dark:bg-neutral-800 rounded-lg py-2 px-2 text-center">
         <div className="text-base" aria-hidden="true">{icon}</div>
-        <div className="font-bold text-sm leading-tight">{value || "—"}</div>
+        <div className="font-semibold text-sm leading-tight">{value || "—"}</div>
         <div className="text-xs font-medium">{label}</div>
         {!value && <div className="text-xs text-neutral-500 mt-1">{entry ? stale : unavailable}</div>}
       </div>})}
@@ -719,20 +728,20 @@ function ExternalNews({active}){
   const visible=active ? all.filter(item=>patterns[active]?.test(item.title+" "+item.url)) : all;
   const colors={local:"from-rose-700 via-red-600 to-orange-500",national:"from-indigo-800 via-indigo-600 to-blue-500",international:"from-teal-900 via-emerald-700 to-cyan-600"};
   const symbols={local:"🏙️",national:"🇮🇳",international:"🌍"};
-  const pic=(item,cls)=><div className={"bg-gradient-to-br "+colors[item.section]+" "+cls+" flex items-center justify-center"} aria-hidden="true"><span className="text-5xl">{symbols[item.section]}</span></div>;
+  const pic=(item,cls)=><div className={"bg-gradient-to-br "+colors[item.section]+" "+cls+" flex items-end p-4 overflow-hidden"} aria-hidden="true"><span className="text-white/80 text-xs font-medium tracking-widest uppercase">{labels[item.section]}</span></div>;
   const storyLink=item=>"#story-"+encodeURIComponent(item.url);
-  const small=item=><a key={item.url} href={storyLink(item)} className="flex gap-3 border border-neutral-200 dark:border-neutral-700 rounded-2xl p-3 hover:border-red-500">{pic(item,"w-24 h-24 shrink-0 rounded-xl")}<div><span className="text-xs text-red-600 font-bold">{labels[item.section]}</span><h3 className="font-bold mt-1 line-clamp-3">{translatedHeadline(item)}</h3></div></a>;
-  const card=item=><a key={item.url} href={storyLink(item)} className="block rounded-2xl overflow-hidden border border-neutral-200 dark:border-neutral-700 hover:border-red-500">{pic(item,"h-44")}<div className="p-4"><span className="text-xs text-red-600 font-bold">{labels[item.section]}</span><h3 className="font-bold mt-2">{translatedHeadline(item)}</h3></div></a>;
+  const small=item=><a key={item.url} href={storyLink(item)} className="story-card flex gap-3 border border-neutral-200 dark:border-neutral-700 rounded-xl p-3 hover:border-red-400">{pic(item,"w-20 h-20 shrink-0 rounded-lg")}<div className="min-w-0"><span className="text-xs text-red-600 font-medium">{labels[item.section]}</span><h3 className="editorial-heading mt-1 line-clamp-3">{translatedHeadline(item)}</h3></div></a>;
+  const card=item=><a key={item.url} href={storyLink(item)} className="story-card block rounded-xl overflow-hidden border border-neutral-200 dark:border-neutral-700 hover:border-red-400">{pic(item,"h-32")}<div className="p-4"><span className="text-xs text-red-600 font-medium">{labels[item.section]}</span><h3 className="editorial-heading mt-2">{translatedHeadline(item)}</h3></div></a>;
   if(storyUrl && !selected) return <p className="py-12">{X("ఈ వార్త అందుబాటులో లేదు.","यह समाचार उपलब्ध नहीं है।","This story is no longer available.")} <a href="#" className="text-red-600 underline">{L("హోమ్")}</a></p>;
   if(selected) return <article className="max-w-3xl mx-auto"><a href="#" className="text-red-600 text-sm font-bold">← {L("హోమ్")}</a><div className="mt-5 text-sm font-bold text-red-600">{labels[selected.section]}</div><h1 className="mt-2 text-3xl sm:text-4xl font-extrabold">{translatedHeadline(selected)}</h1>{pic(selected,"h-64 sm:h-80 rounded-2xl mt-6")}<p className="mt-6 text-neutral-600 dark:text-neutral-300">{X("పూర్తి కథనం మూల ప్రచురణలో అందుబాటులో ఉంది.","पूरी खबर मूल प्रकाशक के यहाँ उपलब्ध है।","The full report is available from the original publisher.")}</p><a href={selected.url} target="_blank" rel="noopener noreferrer" className="inline-block mt-4 bg-red-600 text-white font-bold rounded-lg px-4 py-3">{X("పూర్తి కథనం చదవండి","पूरी खबर पढ़ें","Read the full report")} ↗</a></article>;
   return <div>
     {!active && <div className="mb-6"><Widgets/></div>}
     {!visible.length && <p className="py-12 text-neutral-500">{X("ఈ విభాగంలో ప్రస్తుతం వార్తలు అందుబాటులో లేవు.","इस श्रेणी में अभी समाचार उपलब्ध नहीं हैं।","No stories are available in this category right now.")}</p>}
     {visible.length>0 && !active && <section className="grid lg:grid-cols-5 gap-5">
-      <a href={storyLink(visible[0])} className={"relative lg:col-span-3 min-h-[400px] rounded-2xl overflow-hidden bg-gradient-to-br "+colors[visible[0].section]+" flex items-end p-7 text-white"}><span className="absolute top-8 right-8 text-7xl">{symbols[visible[0].section]}</span><div><span className="text-xs font-bold bg-red-600 rounded px-2 py-1">{labels[visible[0].section]}</span><h2 className="mt-4 text-3xl sm:text-4xl font-extrabold">{translatedHeadline(visible[0])}</h2></div></a>
+      <a href={storyLink(visible[0])} className={"story-card relative lg:col-span-3 min-h-[330px] rounded-xl overflow-hidden bg-gradient-to-br "+colors[visible[0].section]+" flex items-end p-6 sm:p-8 text-white"}><div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" aria-hidden="true"></div><div className="relative"><span className="text-xs font-medium bg-red-600 rounded px-2 py-1">{labels[visible[0].section]}</span><h2 className="editorial-heading mt-4 text-2xl sm:text-3xl">{translatedHeadline(visible[0])}</h2></div></a>
       <div className="lg:col-span-2 grid gap-3">{visible.slice(1,5).map(small)}</div>
     </section>}
-    {visible.length>0 && <section className="mt-10"><h2 className="text-xl font-bold border-l-4 border-red-600 pl-3">{active ? L(active) : L("తాజా వార్తలు")}</h2><div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">{(active?visible:visible.slice(5)).map(card)}</div></section>}
+    {visible.length>0 && <section className="mt-10"><h2 className="text-lg font-semibold border-l-2 border-red-600 pl-3">{active ? L(active) : L("తాజా వార్తలు")}</h2><div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">{(active?visible:visible.slice(5)).map(card)}</div></section>}
 
   </div>;
 }
@@ -786,14 +795,14 @@ function App(){
     }
   },[id,admin,lang,pg]);
   const pick = c => { setActive(c); if(id||pg||admin||location.hash.startsWith("#story-")) goto(null); };
-  const bt = "h-9 min-w-9 px-2 rounded-full border border-neutral-300 dark:border-neutral-700 flex items-center justify-center text-sm hover:bg-neutral-100 dark:hover:bg-neutral-800";
+  const bt = "h-10 min-w-10 px-2 rounded-full border border-neutral-200 dark:border-neutral-700 flex items-center justify-center text-sm hover:bg-neutral-100 dark:hover:bg-neutral-800";
   const tools = (
     <div className="flex items-center gap-1.5">
       <button aria-label="Smaller text" className={bt+" font-bold"} onClick={()=>setFs(Math.max(14,fs-2))}>A−</button>
       <button aria-label="Larger text" className={bt+" font-bold"} onClick={()=>setFs(Math.min(20,fs+2))}>A+</button>
       <button aria-label="Theme" className={bt} onClick={()=>setTheme(theme==="dark"?"light":"dark")}>{theme==="dark"?"☀️":"🌙"}</button>
       <a aria-label="Saved" href="#saved" className={bt}>🔖</a>
-      <button aria-label="Search" className={bt} onClick={()=>setQ("")}>🔍</button>
+      <button aria-label="Search" className={bt} onClick={()=>setQ(q===null?"":null)}>🔍</button>
     </div>
   );
   return (
@@ -801,11 +810,11 @@ function App(){
       <LangBar lang={lang} set={setLang}/>
       <Ticker/>
       <Header active={active} setActive={pick} tools={tools}/>
-      <div className="max-w-6xl mx-auto px-4 pt-3 flex flex-wrap items-center gap-3 text-sm"><a href={SOCIAL.wa} target="_blank" rel="noopener noreferrer" className="bg-green-700 hover:bg-green-800 text-white font-bold px-4 py-2 rounded-full">WhatsApp Channel Join ↗</a><a href="#advertise" className="font-semibold text-red-600 hover:underline">{X("మాతో ప్రకటన ఇవ్వండి","हमारे साथ विज्ञापन दें","Advertise With Us")}</a></div>
+      <div className="max-w-6xl mx-auto px-4 pt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs"><a href={SOCIAL.wa} target="_blank" rel="noopener noreferrer" className="bg-green-700 hover:bg-green-800 text-white font-medium px-3.5 py-2 rounded-full">WhatsApp Channel Join ↗</a><a href="#advertise" className="font-medium text-red-600 hover:underline">{X("మాతో ప్రకటన ఇవ్వండి","हमारे साथ विज्ञापन दें","Advertise With Us")}</a></div>
       {q!==null && <SearchPanel q={q} setQ={setQ}/>}
       {syncStatus && <div role="status" className="bg-amber-100 text-amber-900 text-center text-sm p-2">{syncStatus}</div>}
       <main className="max-w-6xl mx-auto px-4 py-6">
-        {admin ? <Admin onChange={()=>setVer(v=>v+1)}/> : pg ? <Page k={pg}/> : n ? <Article key={n.id} n={n}/> : NEWS.length===0 ? <ExternalNews active={active}/> : <><Hero/><VideoRow/><div className="grid lg:grid-cols-3 gap-8"><div className="lg:col-span-2"><Latest active={active}/></div><Sidebar/></div></>}
+        {admin ? <Admin onChange={()=>setVer(v=>v+1)}/> : pg ? <Page k={pg}/> : n ? <Article key={n.id} n={n}/> : NEWS.length===0 ? <ExternalNews active={active}/> : <>{!active && <><Hero/><VideoRow/></>}<div className="grid lg:grid-cols-3 gap-8"><div className="lg:col-span-2"><Latest active={active}/></div><Sidebar/></div></>}
       </main>
       {!admin && !pg && !n && !location.hash.startsWith("#story-") && <section className="max-w-6xl mx-auto px-4 pb-8" aria-label={X("HT9 వీడియోలు","HT9 वीडियो","HT9 videos")}>
         <div className="flex flex-wrap items-center justify-between gap-2 mb-4"><h2 className="text-xl font-extrabold">{X("HT9 వీడియోలు & రీల్స్","HT9 वीडियो और रील्स","HT9 Videos & Reels")}</h2><a className="text-sm text-red-600 font-semibold underline" href={SOCIAL.ig} target="_blank" rel="noopener noreferrer">{X("మరిన్ని రీల్స్","और रील्स","More reels")} ↗</a></div>
