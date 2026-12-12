@@ -674,7 +674,7 @@ function ExternalNews({active}){
   const all=Object.values(feed.sections).flat();
   const visible=active ? all.filter(item=>patterns[active]?.test(item.title)) : null;
   const card=item=><a key={item.url} href={item.url} target="_blank" rel="noopener noreferrer" className="border border-neutral-200 dark:border-neutral-700 rounded-xl p-4 hover:border-red-500">
-    <span className="text-xs text-red-600 font-bold">{item.source.includes("timesofindia") ? "Times of India" : item.source.includes("bbc.") ? "BBC" : item.source.replace(/^www\\./,"")}</span><h3 className="font-semibold">{item.title}</h3>
+    <h3 className="font-semibold">{item.title}</h3>
     <span className="text-xs text-neutral-500">{X("మూల వార్త చదవండి","मूल समाचार पढ़ें","Read original story")} ↗</span>
   </a>;
   return <div>
