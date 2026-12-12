@@ -321,7 +321,7 @@ function Article({n}){
       </article>
 
       <Feedback id={n.id}/>
-      <Comments id={n.id}/>
+
       <div className="mt-8"><Ad/></div>
       <section className="mt-12" aria-labelledby="rel">
         <div className="flex items-center gap-3 mb-4"><div className="w-1.5 h-6 bg-red-600 rounded"></div><h2 id="rel" className="text-xl font-extrabold">{L("సంబంధిత వార్తలు")}</h2></div>
@@ -369,7 +369,6 @@ function Trending(){
   );
 }
 function Follow(){
-  const [em,setEm] = useState(""), [ok,setOk] = useState(false);
   const b = "block text-center text-white text-sm font-semibold py-2 rounded-lg hover:opacity-90";
   return (
     <div className={card}>
@@ -379,9 +378,7 @@ function Follow(){
         <a className={b+" bg-green-600"} href={SOCIAL.wa} target="_blank" rel="noopener">WhatsApp Channel</a>
         <a className={b+" bg-red-600"} href={SOCIAL.yt} target="_blank" rel="noopener">YouTube</a>
       </div>
-      <div className="mt-4 font-bold text-sm">✉️ {X("న్యూస్‌లెటర్","न्यूज़लेटर","Newsletter")}</div>
-      <div className="mt-1 flex gap-2"><input value={em} onChange={e=>{setEm(e.target.value);setOk(false);}} placeholder="email@example.com" className={fld}/><button onClick={()=>{ if(/\S+@\S+\.\S+/.test(em)){ addInbox("subs",{e:em.trim()}); setEm(""); setOk(true); } }} className="shrink-0 bg-red-600 text-white text-sm font-semibold px-3 rounded-lg mt-1">OK</button></div>
-      {ok && <div className="mt-1 text-xs text-green-700 dark:text-green-400">✔ {X("సబ్‌స్క్రైబ్ అయ్యారు","सब्सक्राइब हो गए","Subscribed")}</div>}
+
     </div>
   );
 }
@@ -416,19 +413,28 @@ function Comments({id}){
   );
 }
 function SearchPanel({q,setQ}){
-  const k = q.trim().toLowerCase();
-  const res = k ? NEWS.filter(n=>(n.t+" "+(n.d||"")+" "+n.cat+" "+(n.tags||[]).join(" ")).toLowerCase().includes(k)) : [];
-  return (
-    <div className="fixed inset-0 z-50 bg-black/60 flex items-start justify-center p-4" onClick={()=>setQ(null)}>
-      <div className="w-full max-w-xl bg-white dark:bg-neutral-900 rounded-2xl p-4 mt-8 max-h-[80vh] overflow-auto" onClick={e=>e.stopPropagation()}>
-        <div className="flex gap-2 items-center"><input autoFocus value={q} onChange={e=>setQ(e.target.value)} onKeyDown={e=>e.key==="Escape"&&setQ(null)} placeholder={X("వార్తల్లో వెతకండి...","खबरों में खोजें...","Search news...")} className={fld}/><button aria-label="Close" onClick={()=>setQ(null)} className="mt-1 px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700">✕</button></div>
-        <div className="mt-3 space-y-2">
-          {res.map(n=><div key={n.id} onClick={()=>{goto(n.id);setQ(null);}} className="flex gap-3 cursor-pointer group p-1 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800"><Thumb cat={n.cat} img={n.img} className="w-14 h-14 shrink-0 rounded-lg"/><div><span className="text-[11px] font-bold text-red-600">{n.cat}</span><div className="text-sm font-semibold leading-snug line-clamp-2">{n.t}</div></div></div>)}
-          {k && !res.length && <div className="text-sm text-neutral-500 py-4 text-center">{X("ఫలితాలు లేవు","कोई परिणाम नहीं","No results")}</div>}
-        </div>
+  const [external,setExternal] = useState([]);
+  React.useEffect(()=>{
+    let active=true;
+    if(!NEWS.length) fetch("https://raw.githubusercontent.com/shanusrigowtham17-del/HT9/main/news.json?v="+Math.floor(Date.now()/300000),{cache:"no-store"})
+      .then(r=>{if(!r.ok)throw Error();return r.json()})
+      .then(data=>{if(active)setExternal(Object.values(data.sections||{}).flat().filter(matchesNewsLanguage))})
+      .catch(()=>{});
+    return ()=>{active=false};
+  },[]);
+  const k=q.trim().toLowerCase();
+  const internal=k ? NEWS.filter(n=>(n.t+" "+(n.d||"")+" "+n.cat+" "+(n.tags||[]).join(" ")).toLowerCase().includes(k)) : [];
+  const results=k ? external.filter(n=>n.title.toLowerCase().includes(k)) : [];
+  return <div className="fixed inset-0 z-50 bg-black/60 flex items-start justify-center p-4" onClick={()=>setQ(null)}>
+    <div className="w-full max-w-xl bg-white dark:bg-neutral-900 rounded-xl p-4 mt-8 max-h-[80vh] overflow-auto" onClick={e=>e.stopPropagation()}>
+      <div className="flex gap-2"><input autoFocus value={q} onChange={e=>setQ(e.target.value)} onKeyDown={e=>e.key==="Escape"&&setQ(null)} placeholder={X("వార్తల్లో వెతకండి...","खबरों में खोजें...","Search news...")} className={fld}/><button aria-label="Close" onClick={()=>setQ(null)} className="px-3">✕</button></div>
+      <div className="mt-3 space-y-2">
+        {internal.map(n=><button key={n.id} onClick={()=>{goto(n.id);setQ(null)}} className="block w-full text-left p-3 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800">{n.t}</button>)}
+        {results.map(n=><a key={n.url} href={"#story-"+encodeURIComponent(n.url)} onClick={()=>setQ(null)} className="block p-3 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800">{n.title}</a>)}
+        {k && !internal.length && !results.length && <div className="text-sm text-neutral-500 py-4">{X("ఫలితాలు లేవు","कोई परिणाम नहीं","No results")}</div>}
       </div>
     </div>
-  );
+  </div>;
 }
 function Saved(){
   const ids = jget("ht9_saved_v1",[]), list = NEWS.filter(n=>ids.includes(n.id));
@@ -439,21 +445,7 @@ function Saved(){
   );
 }
 function Tip(){
-  const [f,setF] = useState({n:"",c:"",m:"",l:""}), [ok,setOk] = useState(false);
-  const s = k => e => { setF(p=>({...p,[k]:e.target.value})); setOk(false); };
-  return (
-    <div className="max-w-xl mx-auto"><h1 className="text-2xl font-extrabold">📨 {X("వార్త పంపండి","खबर भेजें","Send a News Tip")}</h1>
-      <p className="mt-2 text-sm text-neutral-500">{X("మీ ప్రాంతంలో జరిగిన సంఘటనను మాకు తెలియజేయండి.","अपने इलाके की घटना हमें बताएं।","Tell us about what's happening in your area.")}</p>
-      <div className="mt-4 space-y-3">
-        <input className={fld} value={f.n} onChange={s("n")} placeholder={X("మీ పేరు","आपका नाम","Your name")}/>
-        <input className={fld} value={f.c} onChange={s("c")} placeholder={X("ఫోన్ / ఈమెయిల్","फोन / ईमेल","Phone / email")}/>
-        <textarea rows="5" className={fld} value={f.m} onChange={s("m")} placeholder={X("వార్త వివరాలు *","खबर का विवरण *","News details *")}/>
-        <input className={fld} value={f.l} onChange={s("l")} placeholder={X("ఫోటో/వీడియో లింక్ (ఐచ్ఛికం)","फोटो/वीडियो लिंक (वैकल्पिक)","Photo/video link (optional)")}/>
-        <button onClick={()=>{ if(!f.m.trim()) return; addInbox("tips",f); setF({n:"",c:"",m:"",l:""}); setOk(true); }} className="bg-red-600 text-white font-semibold px-5 py-2.5 rounded-lg">{X("పంపండి","भेजें","Submit")}</button>
-        {ok && <div className="text-sm text-green-700 dark:text-green-400">✔ {X("ధన్యవాదాలు! మీ వార్త అందింది.","धन्यवाद! आपकी खबर मिल गई।","Thank you! We received your tip.")}</div>}
-      </div>
-    </div>
-  );
+  return <div className="max-w-xl mx-auto"><h1 className="text-2xl font-extrabold">{X("వార్త పంపండి","खबर भेजें","Send a news tip")}</h1><p className="mt-4 text-neutral-500">{X("ఈ సదుపాయం ప్రస్తుతం అందుబాటులో లేదు.","यह सुविधा अभी उपलब्ध नहीं है।","This feature is currently unavailable.")}</p></div>;
 }
 function Page({k}){
   if(k==="saved") return <Saved/>;
@@ -672,16 +664,16 @@ function ExternalNews({active}){
   if(!feed) return <p className="text-center py-16 text-neutral-500">{error ? "News feed is being prepared. Please check back later." : "Loading news…"}</p>;
   const labels={local:X("స్థానిక వార్తలు","स्थानीय समाचार","Local · Hyderabad & Telangana"),national:X("జాతీయ వార్తలు","राष्ट्रीय समाचार","National · India"),international:X("అంతర్జాతీయ వార్తలు","अंतरराष्ट्रीय समाचार","International")};
   const patterns={
-    "హైదరాబాద్":/hyderabad|secunderabad|cyberabad/i,
-    "తెలంగాణ":/telangana|hyderabad|warangal|karimnagar|nizamabad|khammam/i,
-    "వైరల్":/viral|social media|trending/i,
-    "క్రైమ్":/crime|arrest|police|murder|fraud|court|assault|theft|cybercrime|पुलिस|अपराध|गिरफ्तार|हत्या|अदालत/i,
-    "రాజకీయాలు":/politic|election|minister|government|congress|bjp|party|assembly|चुनाव|सरकार|मंत्री|राजनीति|संसद/i,
-    "వినోదం":/film|movie|cinema|actor|actress|entertainment|फिल्म|अभिनेता|सिनेमा|मनोरंजन/i
+    "హైదరాబాద్":/hyderabad|secunderabad|cyberabad|హైదరాబాద్|సికింద్రాబాద్|हैदराबाद/i,
+    "తెలంగాణ":/telangana|hyderabad|warangal|karimnagar|nizamabad|khammam|తెలంగాణ|హైదరాబాద్|వరంగల్|హనుమకొండ|तेलंगाना|हैदराबाद/i,
+    "వైరల్":/viral|social media|trending|వైరల్|సోషల్ మీడియా|वायरल/i,
+    "క్రైమ్":/crime|arrest|police|murder|fraud|court|assault|theft|cybercrime|నేరం|అరెస్టు|పోలీసు|హత్య|కోర్టు|మోసం|పోలీసులు|पुलिस|अपराध|गिरफ्तार|हत्या|अदालत/i,
+    "రాజకీయాలు":/politic|election|minister|government|congress|bjp|party|assembly|రాజకీయ|ఎన్నిక|మంత్రి|ప్రభుత్వ|కాంగ్రెస్|బీజేపీ|జగన్|కేసీఆర్|చంద్రబాబు|చुनाव|सरकार|मंत्री|राजनीति|संसद/i,
+    "వినోదం":/film|movie|cinema|actor|actress|entertainment|సినిమా|సినీ|టాలీవుడ్|నటుడు|నటి|ఫిల్మ్|फिल्म|अभिनेता|सिनेमा|मनोरंजन/i
   };
   const all=Object.entries(feed.sections).flatMap(([section,items])=>items.filter(matchesNewsLanguage).map(item=>({...item,section})));
   const selected=all.find(item=>item.url===storyUrl);
-  const visible=active ? all.filter(item=>patterns[active]?.test(item.title)) : all;
+  const visible=active ? all.filter(item=>patterns[active]?.test(item.title+" "+item.url)) : all;
   const colors={local:"from-rose-700 via-red-600 to-orange-500",national:"from-indigo-800 via-indigo-600 to-blue-500",international:"from-teal-900 via-emerald-700 to-cyan-600"};
   const symbols={local:"🏙️",national:"🇮🇳",international:"🌍"};
   const pic=(item,cls)=><div className={"bg-gradient-to-br "+colors[item.section]+" "+cls+" flex items-center justify-center"} aria-hidden="true"><span className="text-5xl">{symbols[item.section]}</span></div>;
@@ -749,7 +741,7 @@ function App(){
       if(ld) ld.remove();
     }
   },[id,admin,lang,pg]);
-  const pick = c => { setActive(c); if(id||pg||admin) goto(null); };
+  const pick = c => { setActive(c); if(id||pg||admin||location.hash.startsWith("#story-")) goto(null); };
   const bt = "h-9 min-w-9 px-2 rounded-full border border-neutral-300 dark:border-neutral-700 flex items-center justify-center text-sm hover:bg-neutral-100 dark:hover:bg-neutral-800";
   const tools = (
     <div className="flex items-center gap-1.5">
