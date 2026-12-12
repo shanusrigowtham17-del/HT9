@@ -130,11 +130,15 @@ const Tag = ({children}) => (
   <span className="inline-block bg-red-600 text-white text-[11px] font-semibold px-2 py-0.5 rounded">{children}</span>
 );
 
+function translatedHeadline(item){
+  if(LANG==="en") return item.title || item.t || "";
+  return item.translations?.[LANG] || item.title || item.t || "";
+}
 function Ticker(){
   const [feed,setFeed]=useState(null);
   React.useEffect(()=>{let alive=true;const load=()=>fetch("https://raw.githubusercontent.com/shanusrigowtham17-del/HT9/main/news.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(x=>{if(alive)setFeed(x)}).catch(()=>{});load();const timer=setInterval(load,300000);return ()=>{alive=false;clearInterval(timer)}},[]);
   const br = NEWS.filter(n=>n.brk);
-  const fallback=feed ? [...(feed.sections.local||[]),...(feed.sections.national||[]),...(feed.sections.international||[])].slice(0,10).map(n=>({t:n.title,url:n.url})) : [];
+  const fallback=feed ? [...(feed.sections.local||[]),...(feed.sections.national||[]),...(feed.sections.international||[])].slice(0,10).map(n=>({t:translatedHeadline(n),url:n.url})) : [];
   const items = br.length ? br : NEWS.length ? NEWS.slice(0,8) : fallback;
   const row = items.concat(items);
   return (
@@ -674,7 +678,7 @@ function ExternalNews({active}){
   const all=Object.values(feed.sections).flat();
   const visible=active ? all.filter(item=>patterns[active]?.test(item.title)) : null;
   const card=item=><a key={item.url} href={item.url} target="_blank" rel="noopener noreferrer" className="border border-neutral-200 dark:border-neutral-700 rounded-xl p-4 hover:border-red-500">
-    <h3 className="font-semibold">{item.title}</h3>
+    <h3 className="font-semibold">{translatedHeadline(item)}</h3>
     <span className="text-xs text-neutral-500">{X("మూల వార్త చదవండి","मूल समाचार पढ़ें","Read original story")} ↗</span>
   </a>;
   return <div>
