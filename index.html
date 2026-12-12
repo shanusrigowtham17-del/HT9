@@ -158,7 +158,7 @@ function Header({active,setActive,tools}){
             <div className="text-xs text-neutral-500" style={{fontFamily:"Inter,sans-serif"}}>Hyderabad Times 9</div>
           </div>
         </a>
-        <div className="text-xs text-neutral-500 hidden md:block">బుధవారం, 21 అక్టోబర్ 2026</div>
+        <div className="text-xs text-neutral-500 hidden md:block">{new Date().toLocaleDateString(LANG==="te"?"te-IN":LANG==="hi"?"hi-IN":"en-IN",{dateStyle:"full",timeZone:"Asia/Kolkata"})}</div>
         {tools}
       </div>
       <nav className="border-t border-neutral-200 dark:border-neutral-800">
