@@ -1,76 +1,88 @@
 import json
 import math
 import os
+import re
 from datetime import datetime, timezone
+from html.parser import HTMLParser
 from urllib.request import Request, urlopen
+from zoneinfo import ZoneInfo
 
-BASE = "https://api.apimitra.in"
-TIME = datetime.now(timezone.utc).isoformat()
+TIME = datetime.now(timezone.utc)
+IST = ZoneInfo("Asia/Kolkata")
+RATE_URL = "https://www.telanganapatrika.in/daily-rates-hyderabad/"
+WEATHER_URL = "https://wttr.in/Hyderabad?format=j1"
 
-def get(path):
-    key = os.environ.get("APIMITRA_API_KEY", "")
-    if not key:
-        raise ValueError("API Mitra key missing")
-    request = Request(BASE + path, headers={"User-Agent": "HT9News/1.0", "Accept": "application/json", "x-api-key": key})
-    with urlopen(request, timeout=20) as response:
-        data = json.load(response)
-    if data.get("status") != "ok":
-        raise ValueError("Data unavailable")
+class PageText(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.hidden = 0
+        self.parts = []
+    def handle_starttag(self, tag, attrs):
+        if tag in ("script", "style", "noscript"):
+            self.hidden += 1
+    def handle_endtag(self, tag):
+        if tag in ("script", "style", "noscript") and self.hidden:
+            self.hidden -= 1
+    def handle_data(self, data):
+        if not self.hidden:
+            self.parts.append(data.strip())
+
+def read(url):
+    request = Request(url, headers={"User-Agent": "HT9News/1.0", "Accept": "*/*"})
+    with urlopen(request, timeout=25) as response:
+        data = response.read(2 * 1024 * 1024 + 1)
+    if len(data) > 2 * 1024 * 1024:
+        raise ValueError("Response too large")
     return data
 
-def number(value):
-    n = float(value)
-    if not math.isfinite(n) or n <= 0:
-        raise ValueError("Invalid value")
-    return n
-
-def city_row(data):
-    row = data.get("price") or next(iter(data.get("data") or []), {})
-    if not isinstance(row, dict) or str(row.get("location", "")).lower() != "hyderabad":
-        raise ValueError("Hyderabad data unavailable")
-    return row
+def price(text, pattern):
+    match = re.search(pattern + r".{0,140}?₹\s*([\d,]+(?:\.\d+)?)", text, re.I)
+    if not match:
+        raise ValueError("Price or unit not found")
+    value = float(match.group(1).replace(",", ""))
+    if not math.isfinite(value) or value <= 0:
+        raise ValueError("Invalid price")
+    return value
 
 def main():
     values = {}
     try:
-        data = get("/weather?city=hyderabad")
-        if str(data.get("city", "")).lower() != "hyderabad":
-            raise ValueError("Incorrect weather city")
-        value = float(data["temperature"]["value"])
-        if math.isfinite(value) and -10 <= value <= 60 and data["temperature"].get("unit") in ("°C", "C"):
-            values["weather"] = {"value": value, "unit": "°C", "retrieved_at": TIME}
-    except (OSError, ValueError, TypeError, KeyError, IndexError) as error:
-        print("Weather unavailable:", type(error).__name__, getattr(error, "code", ""))
+        parser = PageText()
+        parser.feed(read(RATE_URL).decode("utf-8", errors="replace"))
+        text = " ".join(parser.parts)
+        text = re.sub(r"\s+", " ", text)
+        match = re.search(r"తేదీ\s*:\s*(\d{2}-\d{2}-\d{4})", text)
+        if not match:
+            raise ValueError("Source date missing")
+        source_date = datetime.strptime(match.group(1), "%d-%m-%Y").date()
+        if source_date != TIME.astimezone(IST).date():
+            raise ValueError("Source rates are not dated today in India")
+        updated = datetime.combine(source_date, datetime.min.time(), IST).isoformat()
+        patterns = {
+            "gold": (r"24K\s+Gold\s*[·•-]\s*10\s*గ్రాములు", "₹/10g · 24K"),
+            "silver": (r"Silver\s*[·•-]\s*1\s*కిలో", "₹/kg"),
+            "petrol": (r"Petrol\s*[·•-]\s*1\s*లీటరు", "₹/L"),
+            "diesel": (r"Diesel\s*[·•-]\s*1\s*లీటరు", "₹/L"),
+        }
+        for key, (pattern, unit) in patterns.items():
+            values[key] = {"value": price(text, pattern), "unit": unit,
+                           "source_updated_at": updated, "retrieved_at": TIME.isoformat(),
+                           "source_url": RATE_URL}
+    except (OSError, ValueError, UnicodeError):
+        print("Hyderabad rate page unavailable or not updated today")
     try:
-        data = get("/fuel?city=hyderabad")
-        row = city_row(data)
-        for key in ("petrol", "diesel"):
-            if row[key].get("unit") != "per_litre":
-                raise ValueError("Unexpected fuel unit")
-            values[key] = {"value": number(row[key]["price"]), "unit": "₹/L",
-                           "source_updated_at": row.get("updated_at") or data.get("fetched_at"),
-                           "retrieved_at": TIME}
-    except (OSError, ValueError, TypeError, KeyError, IndexError) as error:
-        print("Fuel unavailable:", type(error).__name__, getattr(error, "code", ""))
-    for metal in ("gold", "silver"):
-        try:
-            data = get("/commodities?metal=" + metal + "&city=hyderabad")
-            row = city_row(data)
-            unit = row.get("unit")
-            permitted = {"gold": {"per_gram_24k": "₹/g · 24K"},
-                         "silver": {"per_10g": "₹/10g", "per_gram": "₹/g", "per_kg": "₹/kg"}}
-            if unit not in permitted[metal]:
-                raise ValueError("Unexpected metal unit")
-            values[metal] = {"value": number(row["price"]), "unit": permitted[metal][unit],
-                             "source_updated_at": row.get("updated_at") or data.get("fetched_at"),
-                             "retrieved_at": TIME}
-        except (OSError, ValueError, TypeError, KeyError, IndexError) as error:
-            print(metal + " unavailable:", type(error).__name__, getattr(error, "code", ""))
+        data = json.loads(read(WEATHER_URL))
+        temp = float(data["current_condition"][0]["temp_C"])
+        if not math.isfinite(temp) or not -10 <= temp <= 60:
+            raise ValueError("Invalid weather")
+        values["weather"] = {"value": temp, "unit": "°C", "retrieved_at": TIME.isoformat(),
+                             "source_url": "https://wttr.in/Hyderabad"}
+    except (OSError, ValueError, KeyError, IndexError, TypeError):
+        print("Weather unavailable")
     with open("rates.json.tmp", "w", encoding="utf-8") as out:
-        json.dump({"retrieved_at": TIME, "source": "API Mitra", "values": values}, out, ensure_ascii=False)
+        json.dump({"retrieved_at": TIME.isoformat(), "values": values}, out, ensure_ascii=False)
     os.replace("rates.json.tmp", "rates.json")
     print("Available data:", ", ".join(values) or "none")
 
 if __name__ == "__main__":
     main()
-
