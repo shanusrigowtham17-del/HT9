@@ -658,7 +658,7 @@ function ExternalNews(){
   if(!feed) return <p className="text-center py-16 text-neutral-500">{error ? "News feed is being prepared. Please check back later." : "Loading news…"}</p>;
   const labels={local:"Local · Hyderabad & Telangana",national:"National · India",international:"International"};
   return <div>
-    <div className="text-sm text-neutral-500">News links from <a className="underline" href="https://www.gdeltproject.org/" target="_blank" rel="noopener noreferrer">The GDELT Project</a> · Updated {new Date(feed.updated_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} IST</div>
+    <div className="text-sm text-neutral-500">News links from <a className="underline" href="https://currentsapi.services/" target="_blank" rel="noopener noreferrer">Currents API</a> · Updated {new Date(feed.updated_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} IST</div>
     {Object.entries(labels).map(([key,label])=><section key={key} className="mt-8">
       <h2 className="text-xl font-bold border-l-4 border-red-600 pl-3">{label}</h2>
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
