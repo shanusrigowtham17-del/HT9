@@ -355,24 +355,42 @@ const PAGES = {
 };
 const Ad = () => <div className="border border-dashed border-neutral-300 dark:border-neutral-700 rounded-xl text-center text-xs text-neutral-400 py-6">{X("ప్రకటన స్థలం","विज्ञापन स्थान","Ad space")}</div>;
 const Widgets = () => {
-  const unavailable = X("అందుబాటులో లేదు","उपलब्ध नहीं","Unavailable");
-  const rates = [
-    ["☁️", X("వాతావరణం","मौसम","Weather")],
-    ["⛽", X("పెట్రోల్","पेट्रोल","Petrol")],
-    ["⛽", X("డీజిల్","डीज़ल","Diesel")],
-    ["🥇", X("బంగారం","सोना","Gold")],
-    ["🥈", X("వెండి","चाँदी","Silver")]
+  const [data,setData] = useState(null);
+  React.useEffect(()=>{
+    let alive=true;
+    const load=()=>fetch("https://raw.githubusercontent.com/shanusrigowtham17-del/HT9/main/rates.json?v="+Math.floor(Date.now()/300000),{cache:"no-store"})
+      .then(r=>{if(!r.ok)throw Error();return r.json()})
+      .then(result=>{if(alive)setData(result)})
+      .catch(()=>{if(alive)setData(null)});
+    load();const timer=setInterval(load,300000);
+    return ()=>{alive=false;clearInterval(timer)};
+  },[]);
+  const unavailable=X("అందుబాటులో లేదు","उपलब्ध नहीं","Unavailable");
+  const stale=X("పాత సమాచారం","पुरानी जानकारी","Out of date");
+  const rates=[
+    ["weather","☁️",X("వాతావరణం","मौसम","Weather")],
+    ["petrol","⛽",X("పెట్రోల్","पेट्रोल","Petrol")],
+    ["diesel","⛽",X("డీజిల్","डीज़ल","Diesel")],
+    ["gold","🥇",X("బంగారం","सोना","Gold")],
+    ["silver","🥈",X("వెండి","चाँदी","Silver")]
   ];
+  const format=entry=>{
+    if(!entry || !Number.isFinite(entry.value) || !entry.retrieved_at) return null;
+    const fetched=Date.parse(entry.retrieved_at), source=entry.source_updated_at ? Date.parse(entry.source_updated_at) : fetched;
+    if(!Number.isFinite(fetched) || !Number.isFinite(source) || Date.now()-fetched>36*3600000 || Date.now()-source>48*3600000) return null;
+    return new Intl.NumberFormat("en-IN",{maximumFractionDigits:2}).format(entry.value)+" "+entry.unit;
+  };
   return <section className="border border-neutral-200 dark:border-neutral-700 rounded-2xl p-5" aria-label={X("హైదరాబాద్ నేడు","आज हैदराबाद","Hyderabad Today")}>
     <h2 className="font-bold text-lg">📍 {X("హైదరాబాద్ నేడు","आज हैदराबाद","Hyderabad Today")}</h2>
     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mt-4">
-      {rates.map(([icon,label])=><div key={label} className="bg-neutral-100 dark:bg-neutral-800 rounded-xl py-4 px-2 text-center">
+      {rates.map(([key,icon,label])=>{const entry=data?.values?.[key],value=format(entry);return <div key={key} className="bg-neutral-100 dark:bg-neutral-800 rounded-xl py-4 px-2 text-center">
         <div className="text-2xl" aria-hidden="true">{icon}</div>
-        <div className="font-bold mt-1">—</div>
+        <div className="font-bold mt-1">{value || "—"}</div>
         <div className="text-sm font-semibold">{label}</div>
-        <div className="text-xs text-neutral-500 mt-1">{unavailable}</div>
-      </div>)}
+        {!value && <div className="text-xs text-neutral-500 mt-1">{entry ? stale : unavailable}</div>}
+      </div>})}
     </div>
+    {data?.retrieved_at && <p className="text-xs text-neutral-500 mt-3">{X("సేకరించిన సమయం","डेटा प्राप्त","Retrieved")}: {new Date(data.retrieved_at).toLocaleString(LANG==="te"?"te-IN":LANG==="hi"?"hi-IN":"en-IN",{timeZone:"Asia/Kolkata"})} · <a href="https://www.apimitra.in/" target="_blank" rel="noopener noreferrer" className="underline">API Mitra</a></p>}
   </section>;
 };
 function Trending(){
