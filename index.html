@@ -222,12 +222,12 @@ function Header({active,setActive,tools}){
   );
 }
 
-function Hero(){
+function Hero({onEdit}){
   const [big,...small] = NEWS.slice(0,5);
   if(!big) return <p className="text-center py-20 text-neutral-500">ఇంకా వార్తలు లేవు.</p>;
   return (
     <section className="grid lg:grid-cols-5 gap-4">
-      <article onClick={()=>goto(big.id)} className="lg:col-span-3 group cursor-pointer rounded-2xl overflow-hidden relative">
+      <article onClick={()=>onEdit?onEdit(big):goto(big.id)} className="lg:col-span-3 group cursor-pointer rounded-2xl overflow-hidden relative">
         <Thumb cat={big.cat} img={big.img} className="h-72 sm:h-96 lg:h-full lg:min-h-[420px] group-hover:scale-[1.02] transition-transform duration-500"/>
         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent"></div>
         <div className="absolute bottom-0 p-5 sm:p-7 text-white">
@@ -239,7 +239,7 @@ function Hero(){
       </article>
       <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
         {small.map(n=>(
-          <article key={n.id} onClick={()=>goto(n.id)} className="group cursor-pointer flex gap-3 rounded-xl border border-neutral-200 dark:border-neutral-800 p-2 hover:shadow-md hover:border-red-300 dark:hover:border-red-800 transition">
+          <article key={n.id} onClick={()=>onEdit?onEdit(n):goto(n.id)} className="group cursor-pointer flex gap-3 rounded-xl border border-neutral-200 dark:border-neutral-800 p-2 hover:shadow-md hover:border-red-300 dark:hover:border-red-800 transition">
             <Thumb cat={n.cat} img={n.img} className="w-24 h-24 shrink-0 rounded-lg"/>
             <div className="min-w-0 flex flex-col justify-between py-0.5">
               <div>
@@ -255,7 +255,7 @@ function Hero(){
   );
 }
 
-function Latest({active}){
+function Latest({active,onEdit}){
   const list = active ? NEWS.filter(n=>n.ck===active) : NEWS.slice(5);
   return (
     <section className="mt-10">
@@ -265,7 +265,7 @@ function Latest({active}){
       </div>
       <div className="grid sm:grid-cols-2 gap-5">
         {list.map(n=>(
-          <article key={n.id} onClick={()=>goto(n.id)} className="group cursor-pointer">
+          <article key={n.id} onClick={()=>onEdit?onEdit(n):goto(n.id)} className="group cursor-pointer">
             <Thumb cat={n.cat} img={n.img} className="h-40 rounded-xl overflow-hidden group-hover:brightness-110 transition"/>
             <div className="mt-2"><span className="text-xs font-bold text-red-600">{n.cat}</span></div>
             <h3 className="font-semibold leading-snug group-hover:text-red-600">{n.t}</h3>
@@ -603,7 +603,7 @@ function Admin({onChange}){
   const [email,setEmail] = useState(""), [pw,setPw] = useState(""), [err,setErr] = useState("");
   React.useEffect(()=>{ if(!db) return; let active=true; const check=async()=>{ const {data}=await db.auth.getSession(); if(!active) return; if(!data.session){setOk(false); return;} const {data:allowed,error}=await db.rpc("ht9_is_admin"); if(active) setOk(!error && allowed===true); }; check(); const {data:{subscription}}=db.auth.onAuthStateChange(()=>{setTimeout(check,0);}); return ()=>{active=false;subscription.unsubscribe();}; },[]);
   const [f,setF] = useState(EMPTY), [editId,setEditId] = useState(null), [msg,setMsg] = useState(""), [del,setDel] = useState(null);
-  const NEWS = RAW; const [tab,setTab] = useState("news");
+  const stories = RAW; const [tab,setTab] = useState("preview");
   const inp = "w-full mt-1 border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 rounded-lg px-3 py-2 text-sm font-normal focus:outline-none focus:ring-2 focus:ring-red-500";
   const lbtn = "px-3 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800";
   const set = k => e => setF(p=>({...p,[k]:e.target.value}));
@@ -622,12 +622,12 @@ function Admin({onChange}){
   };
   const submit = async () => {
     if(!f.t.trim()){ setMsg("టైటిల్ అవసరం"); return; }
-    const old = NEWS.find(x=>x.id===editId);
-    const item = {id:editId||Date.now(), cat:f.cat, t:f.t.trim(), d:f.d.trim(), img:f.img.trim(), v:ytId(f.yt), tags:f.tags.split(",").map(s=>s.trim()).filter(Boolean), st:f.draft?"draft":"pub", hero:old?old.hero:false, brk:old?old.brk:false, custom:!!f.d.trim(), tr:{hi:{t:f.thi.trim(),d:f.dhi.trim()},en:{t:f.ten.trim(),d:f.den.trim()}}, corrections:[...((old&&old.corrections)||[]),...(f.corr.trim()?[{at:new Date().toISOString(),note:f.corr.trim()}]:[])], time:old?old.time:"ఇప్పుడే"};
-    if(await commit(editId ? NEWS.map(x=>x.id===editId?item:x) : [item,...NEWS], editId?"అప్‌డేట్ అయింది":"వార్త జోడించబడింది")){ setF(EMPTY); setEditId(null); }
+    const old = stories.find(x=>x.id===editId);
+    const item = {...(old||{}), id:editId||Date.now(), cat:f.cat, t:f.t.trim(), d:f.d.trim(), img:f.img.trim(), v:ytId(f.yt), tags:f.tags.split(",").map(s=>s.trim()).filter(Boolean), st:f.draft?"draft":"pub", hero:old?old.hero:false, brk:old?old.brk:false, custom:!!f.d.trim(), tr:{hi:{t:f.thi.trim(),d:f.dhi.trim()},en:{t:f.ten.trim(),d:f.den.trim()}}, corrections:[...((old&&old.corrections)||[]),...(f.corr.trim()?[{at:new Date().toISOString(),note:f.corr.trim()}]:[])], time:old?old.time:"ఇప్పుడే"};
+    if(await commit(editId ? stories.map(x=>x.id===editId?item:x) : [item,...stories], editId?"అప్‌డేట్ అయింది":"వార్త జోడించబడింది")){ setF(EMPTY); setEditId(null); }
   };
-  const tog = (id,k) => commit(NEWS.map(x=> k==="hero" ? {...x,hero:x.id===id?!x.hero:false} : (x.id===id ? (k==="st" ? {...x,st:x.st==="draft"?"pub":"draft"} : {...x,[k]:!x[k]}) : x)),"అప్‌డేట్ అయింది");
-  const edit = n => { setEditId(n.id); setF({t:n.t,cat:n.cat,img:n.img||"",yt:n.v?"https://youtu.be/"+n.v:"",d:n.d||"",tags:(n.tags||[]).join(", "),corr:"",draft:n.st==="draft",thi:n.tr?.hi?.t||"",dhi:n.tr?.hi?.d||"",ten:n.tr?.en?.t||"",den:n.tr?.en?.d||""}); window.scrollTo(0,0); };
+  const tog = (id,k) => commit(stories.map(x=> k==="hero" ? {...x,hero:x.id===id?!x.hero:false} : (x.id===id ? (k==="st" ? {...x,st:x.st==="draft"?"pub":"draft"} : {...x,[k]:!x[k]}) : x)),"అప్‌డేట్ అయింది");
+  const edit = n => { setTab("news"); setEditId(n.id); setF({t:n.t,cat:n.cat,img:n.img||"",yt:n.v?"https://youtu.be/"+n.v:"",d:n.d||"",tags:(n.tags||[]).join(", "),corr:"",draft:n.st==="draft",thi:n.tr?.hi?.t||"",dhi:n.tr?.hi?.d||"",ten:n.tr?.en?.t||"",den:n.tr?.en?.d||""}); window.scrollTo(0,0); };
 
   if(!ok) return (
     <div className="max-w-sm mx-auto mt-10 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-6">
@@ -649,16 +649,17 @@ function Admin({onChange}){
         </div>
       </div>
 
-      <div className="mt-5 flex gap-2 text-sm font-semibold">{[["news","📝 వార్తలు"],["stats","📊 అనలిటిక్స్"],["inbox","📬 ఇన్‌బాక్స్"]].map(([k,l])=><button key={k} onClick={()=>setTab(k)} className={`px-4 py-2 rounded-lg ${tab===k?"bg-red-600 text-white":"border border-neutral-300 dark:border-neutral-700"}`}>{l}</button>)}</div>
+      <div className="mt-5 flex gap-2 text-sm font-semibold">{[["preview",X("ముఖపేజీ వీక్షణ","मुखपृष्ठ दृश्य","Homepage view")],["news",X("వార్తల నిర్వహణ","समाचार प्रबंधन","Manage stories")],["stats",X("అనలిటిక్స్","एनालिटिक्स","Analytics")],["inbox",X("ఇన్‌బాక్స్","इनबॉक्स","Inbox")]].map(([k,l])=><button key={k} onClick={()=>setTab(k)} className={`px-4 py-2 rounded-lg ${tab===k?"bg-red-600 text-white":"border border-neutral-300 dark:border-neutral-700"}`}>{l}</button>)}</div>
+      {tab==="preview" && <section className="mt-6"><div className="flex flex-wrap items-center justify-between gap-3 mb-5"><div><h2 className="text-xl font-semibold">{X("ముఖపేజీ వీక్షణ","मुखपृष्ठ दृश्य","Homepage view")}</h2><p className="text-sm text-neutral-500 mt-1">{X("ప్రచురించిన కథనాన్ని ఎంచుకుని మార్చండి.","संपादित करने के लिए प्रकाशित खबर चुनें।","Select a published story to edit it.")}</p></div><button className="bg-red-600 text-white rounded-lg px-4 py-2" onClick={()=>{setEditId(null);setF(EMPTY);setTab("news");window.scrollTo(0,0)}}>{X("కొత్త వార్త","नई खबर","Add story")}</button></div>{loc(RAW).length ? <><Hero onEdit={n=>{const source=RAW.find(x=>x.id===n.id);if(source)edit(source)}}/><div className="grid lg:grid-cols-3 gap-8"><div className="lg:col-span-2"><Latest active={null} onEdit={n=>{const source=RAW.find(x=>x.id===n.id);if(source)edit(source)}}/></div><Sidebar/></div></> : <p className="p-5 rounded-xl bg-neutral-100 dark:bg-neutral-800 text-sm">{X("ప్రచురించిన కథనాలు లేవు. ఆటోమేటిక్ ఫీడ్‌ను ఇక్కడ మార్చలేరు.","कोई प्रकाशित खबर नहीं है। स्वचालित फ़ीड यहाँ संपादित नहीं की जा सकती।","There are no published admin stories. Automated feed stories cannot be edited here.")}</p>}</section>}
       {tab==="stats" && <Stats/>}
       {tab==="inbox" && <Inbox/>}
       {tab==="news" && <>
       <section className="mt-6 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4 sm:p-6">
-        <h2 className="font-bold text-lg">{editId?"వార్త ఎడిట్ చేయండి":"కొత్త వార్త జోడించండి"}</h2>
+        <h2 className="font-bold text-lg">{editId?X("వార్త ఎడిట్ చేయండి","खबर संपादित करें","Edit story"):X("కొత్త వార్త జోడించండి","नई खबर जोड़ें","Add a story")}</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <label className="sm:col-span-2 text-sm font-semibold">టైటిల్ (తెలుగు) *<input className={inp} value={f.t} onChange={set("t")} placeholder="వార్త శీర్షిక"/></label>
-          <label className="text-sm font-semibold">కేటగిరీ<select className={inp} value={f.cat} onChange={set("cat")}>{CATS.map(c=><option key={c}>{c}</option>)}</select></label>
-          <label className="text-sm font-semibold">ట్యాగ్స్ (కామాతో వేరు చేయండి)<input className={inp} value={f.tags} onChange={set("tags")} placeholder="వర్షం, హైదరాబాద్"/></label>
+          <label className="sm:col-span-2 text-sm font-semibold">{X("టైటిల్ (తెలుగు) *","शीर्षक (तेलुगु) *","Title (Telugu) *")}<input className={inp} value={f.t} onChange={set("t")} placeholder="వార్త శీర్షిక"/></label>
+          <label className="text-sm font-semibold">{X("కేటగిరీ","श्रेणी","Category")}<select className={inp} value={f.cat} onChange={set("cat")}>{CATS.map(c=><option key={c} value={c}>{L(c)}</option>)}</select></label>
+          <label className="text-sm font-semibold">{X("ట్యాగ్స్ (కామాతో వేరు చేయండి)","टैग (कॉमा से अलग करें)","Tags (comma-separated)")}<input className={inp} value={f.tags} onChange={set("tags")} placeholder="వర్షం, హైదరాబాద్"/></label>
           <div className="text-sm font-semibold">ఇమేజ్ (URL లేదా అప్‌లోడ్)
             {f.img.startsWith("data:")
               ? <div className="mt-1 text-xs font-normal text-green-700 dark:text-green-400">అప్‌లోడ్ చేసిన ఇమేజ్ అట్టాచ్ అయింది <button className="underline ml-2" onClick={()=>setF(p=>({...p,img:""}))}>తొలగించు</button></div>
@@ -666,7 +667,7 @@ function Admin({onChange}){
             <input type="file" accept="image/*" onChange={pickFile} className="mt-2 text-xs font-normal w-full"/>
           </div>
           <label className="text-sm font-semibold">YouTube వీడియో URL<input className={inp} value={f.yt} onChange={set("yt")} placeholder="https://youtu.be/..."/></label>
-          <label className="sm:col-span-2 text-sm font-semibold">వివరణ / ఆర్టికల్ కంటెంట్<textarea rows="6" className={inp} value={f.d} onChange={set("d")} placeholder="పేరాలను కొత్త లైన్లో వేరు చేయండి"/></label>
+          <label className="sm:col-span-2 text-sm font-semibold">{X("వివరణ / ఆర్టికల్ కంటెంట్","विवरण / पूरी खबर","Description / article text")}<textarea rows="6" className={inp} value={f.d} onChange={set("d")} placeholder="పేరాలను కొత్త లైన్లో వేరు చేయండి"/></label>
         </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 border-t border-neutral-200 dark:border-neutral-800 pt-4">
           <div className="sm:col-span-2 text-sm font-bold">🌐 అనువాదం (ఐచ్ఛికం) — हिन्दी / English</div>
@@ -678,7 +679,7 @@ function Admin({onChange}){
         </div>
         {f.img && <img src={f.img} alt="" className="mt-4 h-28 rounded-lg object-cover" onError={e=>e.target.style.display="none"}/>}
         <div className="mt-5 flex flex-wrap items-center gap-2">
-          <button onClick={submit} className="bg-red-600 text-white font-semibold px-5 py-2.5 rounded-lg hover:bg-red-700">{editId?"అప్‌డేట్ చేయి":"పబ్లిష్ చేయి"}</button>
+          <button onClick={submit} className="bg-red-600 text-white font-semibold px-5 py-2.5 rounded-lg hover:bg-red-700">{editId?X("అప్‌డేట్ చేయి","अपडेट करें","Update"):X("పబ్లిష్ చేయి","प्रकाशित करें","Publish")}</button>
           {editId && <button className={lbtn+" py-2.5"} onClick={()=>{setEditId(null);setF(EMPTY);}}>రద్దు</button>}
           <label className="text-sm flex items-center gap-1.5"><input type="checkbox" checked={f.draft} onChange={e=>setF(p=>({...p,draft:e.target.checked}))}/> 📝 డ్రాఫ్ట్‌గా సేవ్</label>
           <span role="status" className="text-sm text-green-700 dark:text-green-400">{msg}</span>
@@ -686,9 +687,9 @@ function Admin({onChange}){
       </section>
 
       <section className="mt-8">
-        <h2 className="font-bold text-lg mb-3">అన్ని వార్తలు ({NEWS.length})</h2>
+        <h2 className="font-bold text-lg mb-3">{X("అన్ని వార్తలు","सभी खबरें","All stories")} ({stories.length})</h2>
         <div className="space-y-3">
-          {NEWS.map(n=>(
+          {stories.map(n=>(
             <div key={n.id} className="flex gap-3 items-center border border-neutral-200 dark:border-neutral-800 rounded-xl p-2">
               <Thumb cat={n.cat} img={n.img} className="w-16 h-16 shrink-0 rounded-lg"/>
               <div className="min-w-0 flex-1">
@@ -701,10 +702,10 @@ function Admin({onChange}){
                 </div>
               </div>
               <div className="flex flex-col sm:flex-row gap-1.5 text-xs shrink-0">
-                <button className={lbtn} onClick={()=>edit(n)}>ఎడిట్</button>
+                <button className={lbtn} onClick={()=>edit(n)}>{X("ఎడిట్","संपादित करें","Edit")}</button>
                 {del===n.id
-                  ? <button className="px-3 py-1.5 rounded-lg bg-red-600 text-white" onClick={()=>{commit(NEWS.filter(x=>x.id!==n.id),"తొలగించబడింది");setDel(null);}}>నిజమే?</button>
-                  : <button className={lbtn+" text-red-600"} onClick={()=>{setDel(n.id);setTimeout(()=>setDel(null),3000);}}>డిలీట్</button>}
+                  ? <button className="px-3 py-1.5 rounded-lg bg-red-600 text-white" onClick={()=>{commit(stories.filter(x=>x.id!==n.id),"తొలగించబడింది");setDel(null);}}>నిజమే?</button>
+                  : <button className={lbtn+" text-red-600"} onClick={()=>{setDel(n.id);setTimeout(()=>setDel(null),5000);}}>{X("డిలీట్","हटाएं","Delete")}</button>}
               </div>
             </div>
           ))}
