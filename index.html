@@ -349,8 +349,10 @@ const PAGES = {
 };
 const Ad = () => <div className="border border-dashed border-neutral-300 dark:border-neutral-700 rounded-xl text-center text-xs text-neutral-400 py-6">{X("ప్రకటన స్థలం","विज्ञापन स्थान","Ad space")}</div>;
 const Widgets = () => (
-  <div className={card}><div className="font-bold text-sm mb-2">📍 {X("హైదరాబాద్ నేడు","आज हैदराबाद","Hyderabad Today")} <span className="text-[10px] font-normal text-neutral-400">demo</span></div>
-    <div className="grid grid-cols-3 gap-2 text-center text-xs">{[["⛅","28°C",X("వాతావరణం","मौसम","Weather")],["🥇","₹7,350/g",X("బంగారం","सोना","Gold")],["⛽","₹107.4/L",X("పెట్రోల్","पेट्रोल","Petrol")]].map(([e,v,l])=><div key={l} className="bg-neutral-100 dark:bg-neutral-800 rounded-lg py-2"><div className="text-lg">{e}</div><div className="font-bold">{v}</div><div className="text-neutral-500">{l}</div></div>)}</div></div>
+  <div className={card}>
+    <div className="font-bold text-sm">{X("హైదరాబాద్ రోజువారీ ధరలు","हैदराबाद दैनिक दरें","Hyderabad daily rates")}</div>
+    <p className="mt-2 text-sm text-neutral-500">{X("ధరల సమాచారం ప్రస్తుతం అందుబాటులో లేదు.","मूल्य जानकारी अभी उपलब्ध नहीं है।","Price information is currently unavailable.")}</p>
+  </div>
 );
 function Trending(){
   const s = jget("ht9_stats_v1",{});
