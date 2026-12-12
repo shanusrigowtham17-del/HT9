@@ -19,6 +19,7 @@ jobs:
       - name: Update news feed
         env:
           CURRENTS_API_KEY: ${{ secrets.CURRENTS_API_KEY }}
+          GOOGLE_TRANSLATE_API_KEY: ${{ secrets.GOOGLE_TRANSLATE_API_KEY }}
         run: python3 scripts/update_news.py
       - name: Publish updated feed
         run: |
