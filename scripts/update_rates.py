@@ -36,8 +36,8 @@ def main():
         value = float(data["temperature"]["value"])
         if math.isfinite(value) and -10 <= value <= 60 and data["temperature"].get("unit") in ("°C", "C"):
             values["weather"] = {"value": value, "unit": "°C", "retrieved_at": TIME}
-    except (OSError, ValueError, TypeError, KeyError, IndexError):
-        print("Weather unavailable")
+    except (OSError, ValueError, TypeError, KeyError, IndexError) as error:
+        print("Weather unavailable:", type(error).__name__, getattr(error, "code", ""))
     try:
         data = get("/fuel?city=hyderabad")
         row = city_row(data)
@@ -47,8 +47,8 @@ def main():
             values[key] = {"value": number(row[key]["price"]), "unit": "₹/L",
                            "source_updated_at": row.get("updated_at") or data.get("fetched_at"),
                            "retrieved_at": TIME}
-    except (OSError, ValueError, TypeError, KeyError, IndexError):
-        print("Fuel unavailable")
+    except (OSError, ValueError, TypeError, KeyError, IndexError) as error:
+        print("Fuel unavailable:", type(error).__name__, getattr(error, "code", ""))
     for metal in ("gold", "silver"):
         try:
             data = get("/commodities?metal=" + metal + "&city=hyderabad")
@@ -61,8 +61,8 @@ def main():
             values[metal] = {"value": number(row["price"]), "unit": permitted[metal][unit],
                              "source_updated_at": row.get("updated_at") or data.get("fetched_at"),
                              "retrieved_at": TIME}
-        except (OSError, ValueError, TypeError, KeyError, IndexError):
-            print(metal + " unavailable")
+        except (OSError, ValueError, TypeError, KeyError, IndexError) as error:
+            print(metal + " unavailable:", type(error).__name__, getattr(error, "code", ""))
     with open("rates.json.tmp", "w", encoding="utf-8") as out:
         json.dump({"retrieved_at": TIME, "source": "API Mitra", "values": values}, out, ensure_ascii=False)
     os.replace("rates.json.tmp", "rates.json")
