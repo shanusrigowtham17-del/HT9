@@ -192,6 +192,10 @@ function Ticker(){
 }
 
 function Header({active,setActive,tools}){
+  const [clock,setClock]=useState(()=>new Date());
+  React.useEffect(()=>{const timer=setInterval(()=>setClock(new Date()),1000);return ()=>clearInterval(timer)},[]);
+  const locale=LANG==="te"?"te-IN":LANG==="hi"?"hi-IN":"en-IN";
+  const dateTime=<><time dateTime={clock.toISOString()}>{clock.toLocaleDateString(locale,{dateStyle:"full",timeZone:"Asia/Kolkata"})}</time><span aria-hidden="true"> · </span><time dateTime={clock.toISOString()}>{clock.toLocaleTimeString(locale,{hour:"numeric",minute:"2-digit",hour12:true,timeZone:"Asia/Kolkata"})} IST</time></>;
   return (
     <header className="sticky top-0 z-30 bg-white/95 dark:bg-neutral-950/95 backdrop-blur border-b border-neutral-200 dark:border-neutral-800">
       <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
@@ -202,9 +206,10 @@ function Header({active,setActive,tools}){
             <div className="text-xs text-neutral-500" style={{fontFamily:"Inter,sans-serif"}}>Hyderabad Times 9</div>
           </div>
         </a>
-        <div className="text-xs text-neutral-500 hidden md:block">{new Date().toLocaleDateString(LANG==="te"?"te-IN":LANG==="hi"?"hi-IN":"en-IN",{dateStyle:"full",timeZone:"Asia/Kolkata"})}</div>
+        <div className="text-xs font-semibold text-neutral-600 dark:text-neutral-300 hidden md:block">{dateTime}</div>
         {tools}
       </div>
+      <div className="md:hidden px-4 pb-2 text-xs font-semibold text-neutral-600 dark:text-neutral-300">{dateTime}</div>
       <nav className="border-t border-neutral-200 dark:border-neutral-800">
         <div className="nav max-w-6xl mx-auto px-2 flex overflow-x-auto">
           <button onClick={()=>setActive(null)} className={`px-3.5 py-3 text-sm font-medium whitespace-nowrap border-b-2 ${active===null?"border-red-600 text-red-600":"border-transparent hover:text-red-600"}`}>{L("ముఖ్యాంశాలు")}</button>
