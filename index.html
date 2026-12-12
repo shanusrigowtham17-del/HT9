@@ -341,7 +341,7 @@ function Article({n}){
         </div>
         <figure className="mt-5">
           <Thumb cat={n.cat} img={n.img} className="aspect-video rounded-xl"/>
-          <figcaption className="mt-2 text-xs text-neutral-500">ప్రతీకాత్మక చిత్రం · {n.cat}</figcaption>
+          {!n.img && <figcaption className="mt-2 text-xs text-neutral-500">{X("ప్రతీకాత్మక చిత్రం","प्रतीकात्मक चित्र","Illustration")} · {n.cat}</figcaption>}
         </figure>
 
         <div className="mt-5">
