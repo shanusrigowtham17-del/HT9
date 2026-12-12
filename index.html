@@ -21,6 +21,26 @@ body{font-family:'Noto Sans Telugu','Inter',system-ui,sans-serif;background:#fff
 @keyframes pulse2{0%,100%{opacity:1}50%{opacity:.3}}
 .live{animation:pulse2 1.2s infinite}
 .nav::-webkit-scrollbar{display:none}
+*{box-sizing:border-box}
+html,body{max-width:100%;overflow-x:clip}
+.section-heading{display:flex;align-items:end;justify-content:space-between;gap:1rem;margin-bottom:1rem}
+.section-heading h2{font-size:clamp(1.2rem,2.5vw,1.5rem);font-weight:600;letter-spacing:-.025em;line-height:1.3}
+.section-heading>a{font-size:.8rem;font-weight:500;color:#dc2626;white-space:nowrap}
+.section-kicker{display:block;font-size:.65rem;font-weight:600;letter-spacing:.15em;color:#dc2626;margin-bottom:.25rem}
+.reels-section{padding-top:2.5rem;margin-top:2.5rem;border-top:1px solid #e5e5e5}
+.dark .reels-section{border-color:#404040}
+.reels-track{display:flex;gap:.75rem;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding:0 0 .75rem;scrollbar-width:thin}
+.reel-card{flex:0 0 min(326px,88vw);min-width:0;scroll-snap-align:start;border:1px solid #e5e5e5;border-radius:14px;overflow:hidden;background:#fff}
+.dark .reel-card{border-color:#404040;background:#171717}
+.reel-card iframe{width:100%;height:470px;border:0;background:#fff}
+.reel-card>a{display:block;font-size:.75rem;color:#dc2626;padding:.7rem 1rem;font-weight:500}
+.rates-strip{display:flex;overflow-x:auto;gap:.5rem;scrollbar-width:thin;overscroll-behavior-x:contain}
+.rate-item{flex:1 0 145px;min-width:0;padding:.65rem .75rem;border-left:1px solid #e5e5e5}
+.rate-item:first-child{border-left:0}
+.dark .rate-item{border-color:#404040}
+.rate-icon{font-size:1rem;line-height:1.2;margin-bottom:.35rem}
+@media(max-width:480px){.rates-strip{margin-left:-.5rem;margin-right:-.5rem}.rate-item{flex-basis:130px}.reel-card{flex-basis:88vw}.reel-card iframe{height:440px}.section-heading{align-items:center}}
+
 .nav{scrollbar-width:none}
 body{font-weight:400;line-height:1.6}
 a,button{transition:color .18s ease,background-color .18s ease,border-color .18s ease,box-shadow .18s ease}
@@ -174,7 +194,7 @@ function Ticker(){
 function Header({active,setActive,tools}){
   return (
     <header className="sticky top-0 z-30 bg-white/95 dark:bg-neutral-950/95 backdrop-blur border-b border-neutral-200 dark:border-neutral-800">
-      <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
+      <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
         <a href="#" onClick={e=>{e.preventDefault();setActive(null)}} className="flex items-center gap-3">
           <div className="bg-red-600 text-white font-black text-2xl tracking-tight px-3 py-1 rounded-lg" style={{fontFamily:"Inter,sans-serif"}}>HT9</div>
           <div className="leading-tight hidden sm:block">
@@ -189,7 +209,7 @@ function Header({active,setActive,tools}){
         <div className="nav max-w-6xl mx-auto px-2 flex overflow-x-auto">
           <button onClick={()=>setActive(null)} className={`px-3.5 py-3 text-sm font-medium whitespace-nowrap border-b-2 ${active===null?"border-red-600 text-red-600":"border-transparent hover:text-red-600"}`}>{L("ముఖ్యాంశాలు")}</button>
           {CATS.map(c=>(
-            <button key={c} onClick={()=>setActive(c)} className={`px-4 py-2.5 text-sm font-semibold whitespace-nowrap border-b-2 ${active===c?"border-red-600 text-red-600":"border-transparent hover:text-red-600"}`}>{L(c)}</button>
+            <button key={c} onClick={()=>setActive(c)} className={`px-3.5 py-3 text-sm font-medium whitespace-nowrap border-b-2 ${active===c?"border-red-600 text-red-600":"border-transparent hover:text-red-600"}`}>{L(c)}</button>
           ))}
         </div>
       </nav>
@@ -396,10 +416,10 @@ const Widgets = () => {
   };
   return <section className="border border-neutral-200 dark:border-neutral-700 rounded-xl px-4 py-3" aria-label={X("హైదరాబాద్ నేడు","आज हैदराबाद","Hyderabad Today")}>
     <h2 className="font-semibold text-sm">📍 {X("హైదరాబాద్ నేడు","आज हैदराबाद","Hyderabad Today")}</h2>
-    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 mt-2">
-      {rates.map(([key,icon,label])=>{const entry=data?.values?.[key],value=format(entry);return <div key={key} className="bg-neutral-100 dark:bg-neutral-800 rounded-lg py-2 px-2 text-center">
-        <div className="text-base" aria-hidden="true">{icon}</div>
-        <div className="font-semibold text-sm leading-tight">{value || "—"}</div>
+    <div className="rates-strip mt-3">
+      {rates.map(([key,icon,label])=>{const entry=data?.values?.[key],value=format(entry);return <div key={key} className="rate-item">
+        <div className="rate-icon" aria-hidden="true">{icon}</div>
+        <div className="font-medium text-sm leading-tight">{value || "—"}</div>
         <div className="text-xs font-medium">{label}</div>
         {!value && <div className="text-xs text-neutral-500 mt-1">{entry ? stale : unavailable}</div>}
       </div>})}
@@ -690,6 +710,10 @@ function Admin({onChange}){
   );
 }
 
+function SocialReels(){
+ const reels=["Dgzu-gfubcm","DgzrnmphajX","DgzK5KABzdw","DgzIaFrB6Ig","DgzGAkpOpJi"];
+ return <section className="reels-section" aria-labelledby="reels-title"><div className="section-heading"><div><span className="section-kicker">HT9 / INSTAGRAM</span><h2 id="reels-title">{X("వీడియోలు & రీల్స్","वीडियो और रील्स","Videos & Reels")}</h2></div><a href={SOCIAL.ig} target="_blank" rel="noopener noreferrer">{X("అన్ని రీల్స్","सभी रील्स","All reels")} ↗</a></div><div className="reels-track" tabIndex="0" aria-label={X("రీల్స్ చూడటానికి స్క్రోల్ చేయండి","रील्स देखने के लिए स्क्रॉल करें","Scroll to browse reels")}>{reels.map((id,i)=><div className="reel-card" key={id}><iframe title={"HT9 Instagram reel "+(i+1)} src={"https://www.instagram.com/reel/"+id+"/embed/"} loading="lazy" allow="encrypted-media; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin"></iframe><a href={"https://www.instagram.com/reel/"+id+"/"} target="_blank" rel="noopener noreferrer">{X("Instagram లో చూడండి","Instagram पर देखें","View on Instagram")} ↗</a></div>)}</div></section>;
+}
 function ExternalNews({active}){
   const [feed,setFeed] = useState(null);
   const [error,setError] = useState(false);
@@ -730,18 +754,19 @@ function ExternalNews({active}){
   const symbols={local:"🏙️",national:"🇮🇳",international:"🌍"};
   const pic=(item,cls)=><div className={"bg-gradient-to-br "+colors[item.section]+" "+cls+" flex items-end p-4 overflow-hidden"} aria-hidden="true"><span className="text-white/80 text-xs font-medium tracking-widest uppercase">{labels[item.section]}</span></div>;
   const storyLink=item=>"#story-"+encodeURIComponent(item.url);
-  const small=item=><a key={item.url} href={storyLink(item)} className="story-card flex gap-3 border border-neutral-200 dark:border-neutral-700 rounded-xl p-3 hover:border-red-400">{pic(item,"w-20 h-20 shrink-0 rounded-lg")}<div className="min-w-0"><span className="text-xs text-red-600 font-medium">{labels[item.section]}</span><h3 className="editorial-heading mt-1 line-clamp-3">{translatedHeadline(item)}</h3></div></a>;
-  const card=item=><a key={item.url} href={storyLink(item)} className="story-card block rounded-xl overflow-hidden border border-neutral-200 dark:border-neutral-700 hover:border-red-400">{pic(item,"h-32")}<div className="p-4"><span className="text-xs text-red-600 font-medium">{labels[item.section]}</span><h3 className="editorial-heading mt-2">{translatedHeadline(item)}</h3></div></a>;
+  const small=item=><a key={item.url} href={storyLink(item)} className="story-card flex items-center gap-4 border-b border-neutral-200 dark:border-neutral-700 py-3 hover:text-red-600">{pic(item,"w-20 h-20 shrink-0 rounded-lg")}<div className="min-w-0"><span className="text-xs text-red-600 font-medium">{labels[item.section]}</span><h3 className="editorial-heading mt-1 line-clamp-3">{translatedHeadline(item)}</h3></div></a>;
+  const card=item=><a key={item.url} href={storyLink(item)} className="story-card block overflow-hidden border-b border-neutral-200 dark:border-neutral-700 pb-4 hover:text-red-600">{pic(item,"h-36 rounded-xl")}<div className="pt-4"><span className="text-xs text-red-600 font-medium">{labels[item.section]}</span><h3 className="editorial-heading mt-2">{translatedHeadline(item)}</h3></div></a>;
   if(storyUrl && !selected) return <p className="py-12">{X("ఈ వార్త అందుబాటులో లేదు.","यह समाचार उपलब्ध नहीं है।","This story is no longer available.")} <a href="#" className="text-red-600 underline">{L("హోమ్")}</a></p>;
   if(selected) return <article className="max-w-3xl mx-auto"><a href="#" className="text-red-600 text-sm font-bold">← {L("హోమ్")}</a><div className="mt-5 text-sm font-bold text-red-600">{labels[selected.section]}</div><h1 className="mt-2 text-3xl sm:text-4xl font-extrabold">{translatedHeadline(selected)}</h1>{pic(selected,"h-64 sm:h-80 rounded-2xl mt-6")}<p className="mt-6 text-neutral-600 dark:text-neutral-300">{X("పూర్తి కథనం మూల ప్రచురణలో అందుబాటులో ఉంది.","पूरी खबर मूल प्रकाशक के यहाँ उपलब्ध है।","The full report is available from the original publisher.")}</p><a href={selected.url} target="_blank" rel="noopener noreferrer" className="inline-block mt-4 bg-red-600 text-white font-bold rounded-lg px-4 py-3">{X("పూర్తి కథనం చదవండి","पूरी खबर पढ़ें","Read the full report")} ↗</a></article>;
   return <div>
     {!active && <div className="mb-6"><Widgets/></div>}
     {!visible.length && <p className="py-12 text-neutral-500">{X("ఈ విభాగంలో ప్రస్తుతం వార్తలు అందుబాటులో లేవు.","इस श्रेणी में अभी समाचार उपलब्ध नहीं हैं।","No stories are available in this category right now.")}</p>}
     {visible.length>0 && !active && <section className="grid lg:grid-cols-5 gap-5">
-      <a href={storyLink(visible[0])} className={"story-card relative lg:col-span-3 min-h-[330px] rounded-xl overflow-hidden bg-gradient-to-br "+colors[visible[0].section]+" flex items-end p-6 sm:p-8 text-white"}><div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" aria-hidden="true"></div><div className="relative"><span className="text-xs font-medium bg-red-600 rounded px-2 py-1">{labels[visible[0].section]}</span><h2 className="editorial-heading mt-4 text-2xl sm:text-3xl">{translatedHeadline(visible[0])}</h2></div></a>
+      <a href={storyLink(visible[0])} className={"story-card relative lg:col-span-3 min-h-[270px] sm:min-h-[350px] rounded-2xl overflow-hidden bg-gradient-to-br "+colors[visible[0].section]+" flex items-end p-6 sm:p-8 text-white"}><div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" aria-hidden="true"></div><div className="relative"><span className="text-xs font-medium bg-red-600 rounded px-2 py-1">{labels[visible[0].section]}</span><h2 className="editorial-heading mt-4 text-2xl sm:text-3xl lg:text-4xl">{translatedHeadline(visible[0])}</h2></div></a>
       <div className="lg:col-span-2 grid gap-3">{visible.slice(1,5).map(small)}</div>
     </section>}
-    {visible.length>0 && <section className="mt-10"><h2 className="text-lg font-semibold border-l-2 border-red-600 pl-3">{active ? L(active) : L("తాజా వార్తలు")}</h2><div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">{(active?visible:visible.slice(5)).map(card)}</div></section>}
+    {!active && <SocialReels/>}
+    {visible.length>0 && <section className="mt-10"><h2 className="text-xl sm:text-2xl font-semibold tracking-tight border-l-2 border-red-600 pl-3">{active ? L(active) : L("తాజా వార్తలు")}</h2><div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">{(active?visible:visible.slice(5)).map(card)}</div></section>}
 
   </div>;
 }
@@ -795,9 +820,9 @@ function App(){
     }
   },[id,admin,lang,pg]);
   const pick = c => { setActive(c); if(id||pg||admin||location.hash.startsWith("#story-")) goto(null); };
-  const bt = "h-10 min-w-10 px-2 rounded-full border border-neutral-200 dark:border-neutral-700 flex items-center justify-center text-sm hover:bg-neutral-100 dark:hover:bg-neutral-800";
+  const bt = "h-10 min-w-10 rounded-full flex items-center justify-center text-sm font-normal text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800";
   const tools = (
-    <div className="flex items-center gap-1.5">
+    <div className="flex items-center gap-0.5 sm:gap-1.5">
       <button aria-label="Smaller text" className={bt+" font-bold"} onClick={()=>setFs(Math.max(14,fs-2))}>A−</button>
       <button aria-label="Larger text" className={bt+" font-bold"} onClick={()=>setFs(Math.min(20,fs+2))}>A+</button>
       <button aria-label="Theme" className={bt} onClick={()=>setTheme(theme==="dark"?"light":"dark")}>{theme==="dark"?"☀️":"🌙"}</button>
@@ -814,13 +839,8 @@ function App(){
       {q!==null && <SearchPanel q={q} setQ={setQ}/>}
       {syncStatus && <div role="status" className="bg-amber-100 text-amber-900 text-center text-sm p-2">{syncStatus}</div>}
       <main className="max-w-6xl mx-auto px-4 py-6">
-        {admin ? <Admin onChange={()=>setVer(v=>v+1)}/> : pg ? <Page k={pg}/> : n ? <Article key={n.id} n={n}/> : NEWS.length===0 ? <ExternalNews active={active}/> : <>{!active && <><Hero/><VideoRow/></>}<div className="grid lg:grid-cols-3 gap-8"><div className="lg:col-span-2"><Latest active={active}/></div><Sidebar/></div></>}
+        {admin ? <Admin onChange={()=>setVer(v=>v+1)}/> : pg ? <Page k={pg}/> : n ? <Article key={n.id} n={n}/> : NEWS.length===0 ? <ExternalNews active={active}/> : <>{!active && <><Hero/><SocialReels/><VideoRow/></>}<div className="grid lg:grid-cols-3 gap-8"><div className="lg:col-span-2"><Latest active={active}/></div><Sidebar/></div></>}
       </main>
-      {!admin && !pg && !n && !location.hash.startsWith("#story-") && <section className="max-w-6xl mx-auto px-4 pb-8" aria-label={X("HT9 వీడియోలు","HT9 वीडियो","HT9 videos")}>
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-4"><h2 className="text-xl font-extrabold">{X("HT9 వీడియోలు & రీల్స్","HT9 वीडियो और रील्स","HT9 Videos & Reels")}</h2><a className="text-sm text-red-600 font-semibold underline" href={SOCIAL.ig} target="_blank" rel="noopener noreferrer">{X("మరిన్ని రీల్స్","और रील्स","More reels")} ↗</a></div>
-        <div className="grid sm:grid-cols-2 gap-4">{[["Dgzu-gfubcm","HT9 Instagram reel 1"],["DgzrnmphajX","HT9 Instagram reel 2"]].map(([id,title])=><div key={id} className="rounded-xl overflow-hidden border border-neutral-200 dark:border-neutral-700"><iframe title={title} src={"https://www.instagram.com/reel/"+id+"/embed/"} loading="lazy" className="w-full bg-white" style={{height:"500px",border:0}} allow="encrypted-media; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin"></iframe><a className="block p-2 text-xs text-red-600 underline" href={"https://www.instagram.com/reel/"+id+"/"} target="_blank" rel="noopener noreferrer">{X("Instagram లో చూడండి","Instagram पर देखें","View on Instagram")}</a></div>)}</div>
-        <div className="mt-3 flex flex-wrap gap-4 text-sm"><a className="text-red-600 underline" href={SOCIAL.fb} target="_blank" rel="noopener noreferrer">Facebook ↗</a><a className="text-red-600 underline" href={SOCIAL.yt} target="_blank" rel="noopener noreferrer">YouTube ↗</a></div>
-      </section>}
       <footer className="mt-10 bg-neutral-900 text-neutral-400 text-center text-xs py-6">
         <div className="text-white font-black text-lg" style={{fontFamily:"Inter,sans-serif"}}>HT9</div>
         <div className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1">{[["about",X("మా గురించి","हमारे बारे में","About")],["contact",X("సంప్రదించండి","संपर्क","Contact")],["privacy",X("ప్రైవసీ","गोपनीयता","Privacy")],["terms",X("నిబంధనలు","शर्तें","Terms")],["tip",X("వార్త పంపండి","खबर भेजें","Send a tip")]].map(([h,l])=><a key={h} href={"#"+h} className="hover:text-white">{l}</a>)}</div>
