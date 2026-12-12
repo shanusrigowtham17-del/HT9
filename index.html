@@ -172,21 +172,17 @@ function translatedHeadline(item){
 }
 function useFeedOverrides(){
  const [state,setState]=useState({items:[],ready:false,error:false});
- React.useEffect(()=>{let alive=true;const load=async()=>{try{if(!db)throw Error("Database unavailable");let rows=[];for(let offset=0;;offset+=1000){const {data,error}=await db.from("ht9_feed_overrides").select("source_url,source_language,headline,body,hidden,original_title").order("source_url").order("source_language").range(offset,offset+999);if(error)throw error;rows=rows.concat(data||[]);if(!data||data.length<1000)break}if(alive)setState({items:rows,ready:true,error:false})}catch(e){if(alive)setState({items:[],ready:true,error:true})}};load();const timer=setInterval(load,60000);window.addEventListener("ht9-feed-overrides",load);return ()=>{alive=false;clearInterval(timer);window.removeEventListener("ht9-feed-overrides",load)}},[]);
+ React.useEffect(()=>{let alive=true;const load=async()=>{try{if(!db)throw Error("Database unavailable");let rows=[];for(let offset=0;;offset+=1000){const {data,error}=await db.from("ht9_feed_overrides").select("source_url,source_language,headline,body,hidden,original_title,image_url").order("source_url").order("source_language").range(offset,offset+999);if(error)throw error;rows=rows.concat(data||[]);if(!data||data.length<1000)break}if(alive)setState({items:rows,ready:true,error:false})}catch(e){if(alive)setState({items:[],ready:true,error:true})}};load();const timer=setInterval(load,60000);window.addEventListener("ht9-feed-overrides",load);return ()=>{alive=false;clearInterval(timer);window.removeEventListener("ht9-feed-overrides",load)}},[]);
  return state;
 }
 function applyFeedOverrides(items,overrides,includeHidden=false){
  const byKey=new Map(overrides.map(x=>[x.source_language+"|"+x.source_url,x]));
- return items.map(item=>{const o=byKey.get((item.language||"en")+"|"+item.url);return {...item,title:o?.headline||item.title,editorBody:o?.body||"",hidden:!!o?.hidden}}).filter(item=>includeHidden||!item.hidden);
+ return items.map(item=>{const o=byKey.get((item.language||"en")+"|"+item.url);return {...item,title:o?.headline||item.title,editorBody:o?.body||"",img:o?.image_url||item.img||"",hidden:!!o?.hidden}}).filter(item=>includeHidden||!item.hidden);
 }
 function Ticker(){
-  const [feed,setFeed]=useState(null);
-  React.useEffect(()=>{let alive=true;const load=()=>fetch("https://raw.githubusercontent.com/shanusrigowtham17-del/HT9/main/news.json?v="+Math.floor(Date.now()/300000),{cache:"no-store"}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(x=>{if(alive)setFeed(x)}).catch(()=>{});load();const timer=setInterval(load,300000);return ()=>{alive=false;clearInterval(timer)}},[]);
-  const overrides=useFeedOverrides();
-  const br = NEWS.filter(n=>n.brk);
-  const fallback=feed && overrides.ready && !overrides.error ? applyFeedOverrides([...(feed.sections.local||[]),...(feed.sections.national||[]),...(feed.sections.international||[])],overrides.items).filter(matchesNewsLanguage).slice(0,10).map(n=>({t:translatedHeadline(n),url:n.url})) : [];
-  const manual = (br.length ? br : NEWS).map(n=>({t:n.t,id:n.id}));
-  const items = [...manual,...fallback].slice(0,10);
+  const br=NEWS.filter(n=>n.brk);
+  const items=(br.length?br:NEWS).slice(0,10).map(n=>({t:n.t,id:n.id}));
+  if(!items.length)return null;
   const row = items.concat(items);
   return (
     <div className="bg-red-700 text-white flex items-stretch overflow-hidden text-sm">
@@ -518,15 +514,7 @@ function Comments({id}){
   );
 }
 function SearchPanel({q,setQ}){
-  const [external,setExternal] = useState([]);
-  React.useEffect(()=>{
-    let active=true;
-    if(!NEWS.length) fetch("https://raw.githubusercontent.com/shanusrigowtham17-del/HT9/main/news.json?v="+Math.floor(Date.now()/300000),{cache:"no-store"})
-      .then(r=>{if(!r.ok)throw Error();return r.json()})
-      .then(data=>{if(active)setExternal(Object.values(data.sections||{}).flat().filter(matchesNewsLanguage))})
-      .catch(()=>{});
-    return ()=>{active=false};
-  },[]);
+  const external=[];
   const k=q.trim().toLowerCase();
   const internal=k ? NEWS.filter(n=>(n.t+" "+(n.d||"")+" "+n.cat+" "+(n.tags||[]).join(" ")).toLowerCase().includes(k)) : [];
   const results=k ? external.filter(n=>n.title.toLowerCase().includes(k)) : [];
@@ -652,11 +640,11 @@ function Admin({onChange,active}){
   const [email,setEmail] = useState(""), [pw,setPw] = useState(""), [err,setErr] = useState("");
   React.useEffect(()=>{ if(!db) return; let active=true; const check=async()=>{ const {data}=await db.auth.getSession(); if(!active) return; if(!data.session){setOk(false); return;} const {data:allowed,error}=await db.rpc("ht9_is_admin"); if(active) setOk(!error && allowed===true); }; check(); const {data:{subscription}}=db.auth.onAuthStateChange(()=>{setTimeout(check,0);}); return ()=>{active=false;subscription.unsubscribe();}; },[]);
   const [f,setF] = useState(EMPTY), [editId,setEditId] = useState(null), [msg,setMsg] = useState(""), [del,setDel] = useState(null);
-  const [feedEdit,setFeedEdit]=useState(null), [feedTitle,setFeedTitle]=useState(""), [feedBody,setFeedBody]=useState(""), [feedBusy,setFeedBusy]=useState(false), [feedMessage,setFeedMessage]=useState("");
-  const feedOverrides=useFeedOverrides();
+  const [feedEdit,setFeedEdit]=useState(null), [feedTitle,setFeedTitle]=useState(""), [feedBody,setFeedBody]=useState(""), [feedImage,setFeedImage]=useState(""), [feedBusy,setFeedBusy]=useState(false), [feedMessage,setFeedMessage]=useState("");
   const stories = RAW; const [tab,setTab] = useState("preview");
-  const editFeed=item=>{setFeedEdit(item);setFeedTitle(item.title||"");setFeedBody(item.editorBody||"");setFeedMessage("")};
-  const saveFeed=async(hidden)=>{if(!feedEdit || feedBusy)return;if(!hidden&&!feedTitle.trim()){setFeedMessage("Headline is required.");return}setFeedBusy(true);setFeedMessage("");try{const row={source_url:feedEdit.url,source_language:feedEdit.language||"en",headline:feedTitle.trim(),body:feedBody.trim(),hidden,original_title:feedEdit.original_title||feedEdit.title,updated_at:new Date().toISOString()};const {error}=await db.from("ht9_feed_overrides").upsert(row,{onConflict:"source_url,source_language"});if(error)throw error;window.dispatchEvent(new Event("ht9-feed-overrides"));setFeedEdit(null)}catch(e){setFeedMessage("Could not save: "+e.message)}finally{setFeedBusy(false)}};
+  const editFeed=item=>{setFeedEdit(item);setFeedTitle(item.title||"");setFeedBody(item.editorBody||"");setFeedImage(item.img||"");setFeedMessage("")};
+  const saveFeed=async(hidden)=>{if(!feedEdit || feedBusy)return;if(!hidden&&!feedTitle.trim()){setFeedMessage("Headline is required.");return}if(feedImage.trim()){try{const u=new URL(feedImage.trim());if(u.protocol!=="https:"||u.username||u.password)throw Error()}catch(e){setFeedMessage("Use a valid HTTPS image URL.");return}}setFeedBusy(true);setFeedMessage("");try{const row={source_url:feedEdit.url,source_language:feedEdit.language||"en",headline:feedTitle.trim(),body:feedBody.trim(),image_url:feedImage.trim(),hidden,original_title:feedEdit.original_title||feedEdit.title,updated_at:new Date().toISOString()};const {error}=await db.from("ht9_feed_overrides").upsert(row,{onConflict:"source_url,source_language"});if(error)throw error;window.dispatchEvent(new Event("ht9-feed-overrides"));setFeedEdit(null)}catch(e){setFeedMessage("Could not save: "+e.message)}finally{setFeedBusy(false)}};
+  const uploadFeedImage=async e=>{const file=e.target.files?.[0];if(!file)return;if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)||file.size>5*1024*1024){setFeedMessage("Choose a JPG, PNG, WebP or GIF image under 5 MB.");return}setFeedBusy(true);setFeedMessage("");try{const ext={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif"}[file.type];const path=crypto.randomUUID()+"."+ext;const {error}=await db.storage.from("ht9-images").upload(path,file,{contentType:file.type});if(error)throw error;const {data}=db.storage.from("ht9-images").getPublicUrl(path);setFeedImage(data.publicUrl)}catch(err){setFeedMessage("Image upload failed: "+err.message)}finally{setFeedBusy(false)}};
   const restoreFeed=async(row)=>{const {error}=await db.from("ht9_feed_overrides").upsert({...row,hidden:false,updated_at:new Date().toISOString()},{onConflict:"source_url,source_language"});if(error){setFeedMessage("Could not restore: "+error.message);return}window.dispatchEvent(new Event("ht9-feed-overrides"))};
   const inp = "w-full mt-1 border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 rounded-lg px-3 py-2 text-sm font-normal focus:outline-none focus:ring-2 focus:ring-red-500";
   const lbtn = "px-3 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800";
@@ -705,9 +693,9 @@ function Admin({onChange,active}){
 
       <div className="mt-5 flex gap-2 text-sm font-semibold">{[["preview",X("ముఖపేజీ వీక్షణ","मुखपृष्ठ दृश्य","Homepage view")],["news",X("వార్తల నిర్వహణ","समाचार प्रबंधन","Manage stories")],["settings",X("సైట్ సెట్టింగ్‌లు","साइट सेटिंग्स","Site settings")],["stats",X("అనలిటిక్స్","एनालिटिक्स","Analytics")],["inbox",X("ఇన్‌బాక్స్","इनबॉक्स","Inbox")]].map(([k,l])=><button key={k} onClick={()=>setTab(k)} className={`px-4 py-2 rounded-lg ${tab===k?"bg-red-600 text-white":"border border-neutral-300 dark:border-neutral-700"}`}>{l}</button>)}</div>
       {tab==="preview" && <section className="mt-6"><div className="flex flex-wrap items-center justify-between gap-3 mb-5"><div><h2 className="text-xl font-semibold">{X("ముఖపేజీ వీక్షణ","मुखपृष्ठ दृश्य","Homepage view")}</h2><p className="text-sm text-neutral-500 mt-1">{X("కథనాన్ని ఎంచుకుని మార్చండి.","संपादित करने के लिए खबर चुनें।","Select a story to edit or hide it.")}</p></div><button className="bg-red-600 text-white rounded-lg px-4 py-2" onClick={()=>{setEditId(null);setF(EMPTY);setTab("news");window.scrollTo(0,0)}}>{X("కొత్త వార్త","नई खबर","Add story")}</button></div>
-      {feedEdit && <div role="dialog" aria-modal="true" aria-labelledby="edit-feed-title" className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"><div className="bg-white dark:bg-neutral-900 rounded-xl p-5 w-full max-w-2xl max-h-[90vh] overflow-y-auto"><h2 id="edit-feed-title" className="text-lg font-semibold">{X("వార్తను సవరించండి","खबर संपादित करें","Edit automated story")}</h2><p className="text-xs text-neutral-500 mt-1">{X("మార్పులు ఈ భాషలోని వార్తకు వర్తిస్తాయి.","बदलाव इस भाषा की खबर पर लागू होंगे।","Changes apply to this story in its current language.")}</p><label className="block text-sm mt-4">{X("శీర్షిక","शीर्षक","Headline")}<input className={inp} value={feedTitle} onChange={e=>setFeedTitle(e.target.value)} maxLength="2000"/></label><label className="block text-sm mt-4">{X("కథనం (ఐచ్ఛికం)","लेख (वैकल्पिक)","Article text (optional)")}<textarea className={inp} rows="8" value={feedBody} onChange={e=>setFeedBody(e.target.value)} maxLength="50000"/></label><p className="text-xs text-neutral-500 mt-2">{X("ఖాళీగా ఉంటే మూల కథనానికి లింక్ కనిపిస్తుంది.","खाली रखने पर मूल खबर का लिंक दिखेगा।","If left blank, the original article link remains available.")}</p><div className="flex flex-wrap gap-2 mt-4"><button disabled={feedBusy} className="bg-red-600 text-white rounded-lg px-4 py-2" onClick={()=>saveFeed(false)}>{X("సేవ్","सहेजें","Save")}</button><button disabled={feedBusy} className={lbtn} onClick={()=>{if(window.confirm("Hide this story from readers?"))saveFeed(true)}}>{X("దాచు","छिपाएं","Hide story")}</button><button className={lbtn} onClick={()=>setFeedEdit(null)}>{X("రద్దు","रद्द करें","Cancel")}</button></div>{feedMessage&&<p role="alert" className="text-red-600 text-sm mt-2">{feedMessage}</p>}</div></div>}
+      {feedEdit && <div role="dialog" aria-modal="true" aria-labelledby="edit-feed-title" className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"><div className="bg-white dark:bg-neutral-900 rounded-xl p-5 w-full max-w-2xl max-h-[90vh] overflow-y-auto"><h2 id="edit-feed-title" className="text-lg font-semibold">{X("వార్తను సవరించండి","खबर संपादित करें","Edit automated story")}</h2><p className="text-xs text-neutral-500 mt-1">{X("మార్పులు ఈ భాషలోని వార్తకు వర్తిస్తాయి.","बदलाव इस भाषा की खबर पर लागू होंगे।","Changes apply to this story in its current language.")}</p><label className="block text-sm mt-4">{X("శీర్షిక","शीर्षक","Headline")}<input className={inp} value={feedTitle} onChange={e=>setFeedTitle(e.target.value)} maxLength="2000"/></label><label className="block text-sm mt-4">{X("కథనం (ఐచ్ఛికం)","लेख (वैकल्पिक)","Article text (optional)")}<textarea className={inp} rows="8" value={feedBody} onChange={e=>setFeedBody(e.target.value)} maxLength="50000"/></label><label className="block text-sm mt-4">{X("చిత్రం URL","छवि URL","Image URL")}<input type="url" className={inp} value={feedImage} onChange={e=>setFeedImage(e.target.value)} placeholder="https://..." maxLength="2048"/></label><label className="block text-sm mt-3">{X("లేదా చిత్రాన్ని అప్‌లోడ్ చేయండి","या छवि अपलोड करें","Or upload an image")}<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="block mt-2 w-full text-sm" onChange={uploadFeedImage} disabled={feedBusy}/></label>{feedImage&&<img src={feedImage} alt="" className="mt-3 h-32 rounded-lg object-cover" onError={e=>e.currentTarget.style.display="none"}/>}<p className="text-xs text-neutral-500 mt-2">{X("కథనం ఖాళీగా ఉంటే, పూర్తి వివరాలు అందుబాటులో లేవని చూపబడుతుంది.","लेख खाली होने पर पूर्ण विवरण अनुपलब्ध दिखेगा।","If the article text is blank, readers will see that the full text is unavailable.")}</p><div className="flex flex-wrap gap-2 mt-4"><button disabled={feedBusy} className="bg-red-600 text-white rounded-lg px-4 py-2" onClick={()=>saveFeed(false)}>{X("సేవ్","सहेजें","Save")}</button><button disabled={feedBusy} className={lbtn} onClick={()=>{if(window.confirm("Hide this story from readers?"))saveFeed(true)}}>{X("దాచు","छिपाएं","Hide story")}</button><button className={lbtn} onClick={()=>setFeedEdit(null)}>{X("రద్దు","रद्द करें","Cancel")}</button></div>{feedMessage&&<p role="alert" className="text-red-600 text-sm mt-2">{feedMessage}</p>}</div></div>}
       <ExternalNews active={active} onEdit={item=>{if(item.kind==="admin"){const original=RAW.find(x=>x.id===item.id);if(original)edit(original)}else editFeed(item)}}/>
-      {feedOverrides.items.some(x=>x.hidden) && <section className="mt-8 border-t pt-4"><h3 className="font-semibold">Hidden automated stories</h3>{feedOverrides.items.filter(x=>x.hidden).map(row=><div key={row.source_language+row.source_url} className="flex justify-between gap-3 py-2 border-b text-sm"><span>{row.original_title||row.source_url}</span><button className={lbtn} onClick={()=>restoreFeed(row)}>Restore</button></div>)}{feedMessage&&<p role="alert">{feedMessage}</p>}</section>}
+
       </section>}
       {tab==="settings" && <SiteSettings/>}
       {tab==="stats" && <Stats/>}
@@ -781,28 +769,10 @@ function SocialReels(){
  return <section className="reels-section" aria-labelledby="reels-title"><div className="section-heading"><div><span className="section-kicker">HT9 / INSTAGRAM</span><h2 id="reels-title">{X("వీడియోలు & రీల్స్","वीडियो और रील्स","Videos & Reels")}</h2></div><a href={SOCIAL.ig} target="_blank" rel="noopener noreferrer">{X("అన్ని రీల్స్","सभी रील्स","All reels")} ↗</a></div><div className="reels-track" tabIndex="0" aria-label={X("రీల్స్ చూడటానికి స్క్రోల్ చేయండి","रील्स देखने के लिए स्क्रॉल करें","Scroll to browse reels")}>{reels.map((id,i)=><div className="reel-card" key={id}><iframe title={"HT9 Instagram reel "+(i+1)} src={"https://www.instagram.com/reel/"+id+"/embed/"} loading="lazy" allow="encrypted-media; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin"></iframe><a href={"https://www.instagram.com/reel/"+id+"/"} target="_blank" rel="noopener noreferrer">{X("Instagram లో చూడండి","Instagram पर देखें","View on Instagram")} ↗</a></div>)}</div></section>;
 }
 function ExternalNews({active,onEdit}){
-  const overrides=useFeedOverrides();
-  const [feed,setFeed] = useState(null);
-  const [error,setError] = useState(false);
-  const [storyUrl,setStoryUrl] = useState("");
+  const feed={sections:{local:[],national:[],international:[]}};
+  const overrides={items:[]};
+  const [storyUrl,setStoryUrl]=useState("");
   React.useEffect(()=>{const update=()=>{try{setStoryUrl(location.hash.startsWith("#story-")?decodeURIComponent(location.hash.slice(7)):"")}catch(e){setStoryUrl("")}};update();window.addEventListener("hashchange",update);return ()=>window.removeEventListener("hashchange",update)},[]);
-  React.useEffect(()=>{
-    let active=true;
-    const load=async()=>{
-      try {
-        const response=await fetch("https://raw.githubusercontent.com/shanusrigowtham17-del/HT9/main/news.json?v="+Math.floor(Date.now()/300000),{cache:"no-store"});
-        if(!response.ok) throw new Error("Feed not available");
-        const data=await response.json();
-        if(active){setFeed(data);setError(false);}
-      } catch(e){if(active)setError(true);}
-    };
-    load();
-    const timer=setInterval(load,300000);
-    return ()=>{active=false;clearInterval(timer);};
-  },[]);
-  if(!overrides.ready) return <p className="text-center py-16 text-neutral-500">Loading news…</p>;
-  if(overrides.error) return <p role="alert" className="text-center py-16 text-neutral-500">News settings are temporarily unavailable. Please try again later.</p>;
-  if(!feed) return <p className="text-center py-16 text-neutral-500">{error ? "News feed is being prepared. Please check back later." : "Loading news…"}</p>;
   const labels={local:X("స్థానిక వార్తలు","स्थानीय समाचार","Local · Hyderabad & Telangana"),national:X("జాతీయ వార్తలు","राष्ट्रीय समाचार","National · India"),international:X("అంతర్జాతీయ వార్తలు","अंतरराष्ट्रीय समाचार","International")};
   const patterns={
     "హైదరాబాద్":/hyderabad|secunderabad|cyberabad|హైదరాబాద్|సికింద్రాబాద్|हैदराबाद/i,
@@ -823,17 +793,17 @@ function ExternalNews({active,onEdit}){
   const visible=active ? all.filter(item=>item.kind==="admin" ? item.category===active : patterns[active]?.test(item.title+" "+item.url)) : all;
   const colors={local:"from-rose-700 via-red-600 to-orange-500",national:"from-indigo-800 via-indigo-600 to-blue-500",international:"from-teal-900 via-emerald-700 to-cyan-600"};
   const symbols={local:"🏙️",national:"🇮🇳",international:"🌍"};
-  const pic=(item,cls)=><div className={"relative bg-gradient-to-br "+colors[item.section]+" "+cls+" flex items-end p-4 overflow-hidden"} aria-hidden="true">{item.kind==="admin"&&item.img&&<img src={item.img} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover"/>}<span className="relative text-white/80 text-xs font-medium tracking-widest uppercase">{item.kind==="admin"?item.cat:labels[item.section]}</span></div>;
+  const pic=(item,cls)=><div className={"relative bg-gradient-to-br "+colors[item.section]+" "+cls+" flex items-end p-4 overflow-hidden"} aria-hidden="true">{item.img&&<img src={item.img} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover"/>}<span className="relative text-white/80 text-xs font-medium tracking-widest uppercase">{item.kind==="admin"?item.cat:labels[item.section]}</span></div>;
   const storyLink=item=>item.kind==="admin"?"#news-"+item.id:"#story-"+encodeURIComponent(item.url);
   const small=item=><a key={item.kind==="admin"?"admin-"+item.id:item.url} href={storyLink(item)} onClick={onEdit?e=>{e.preventDefault();onEdit(item)}:undefined} className="story-card flex items-center gap-4 border-b border-neutral-200 dark:border-neutral-700 py-3 hover:text-red-600">{pic(item,"w-20 h-20 shrink-0 rounded-lg")}<div className="min-w-0"><span className="text-xs text-red-600 font-medium">{labels[item.section]}</span><h3 className="editorial-heading mt-1 line-clamp-3">{translatedHeadline(item)}</h3></div></a>;
   const card=item=><a key={item.kind==="admin"?"admin-"+item.id:item.url} href={storyLink(item)} onClick={onEdit?e=>{e.preventDefault();onEdit(item)}:undefined} className="story-card block overflow-hidden border-b border-neutral-200 dark:border-neutral-700 pb-4 hover:text-red-600">{pic(item,"h-36 rounded-xl")}<div className="pt-4"><span className="text-xs text-red-600 font-medium">{labels[item.section]}</span><h3 className="editorial-heading mt-2">{translatedHeadline(item)}</h3></div></a>;
   if(storyUrl && !selected) return <p className="py-12">{X("ఈ వార్త అందుబాటులో లేదు.","यह समाचार उपलब्ध नहीं है।","This story is no longer available.")} <a href="#" className="text-red-600 underline">{L("హోమ్")}</a></p>;
-  if(selected) return <article className="max-w-3xl mx-auto"><a href="#" className="text-red-600 text-sm font-bold">← {L("హోమ్")}</a><div className="mt-5 text-sm font-bold text-red-600">{labels[selected.section]}</div><h1 className="mt-2 text-3xl sm:text-4xl font-extrabold">{translatedHeadline(selected)}</h1>{pic(selected,"h-64 sm:h-80 rounded-2xl mt-6")}{selected.editorBody ? <div className="mt-6 whitespace-pre-wrap leading-8">{selected.editorBody}</div> : <><p className="mt-6 text-neutral-600 dark:text-neutral-300">{X("పూర్తి కథనం మూల ప్రచురణలో అందుబాటులో ఉంది.","पूरी खबर मूल प्रकाशक के यहाँ उपलब्ध है।","The full report is available from the original publisher.")}</p><a href={selected.url} target="_blank" rel="noopener noreferrer" className="inline-block mt-4 bg-red-600 text-white font-bold rounded-lg px-4 py-3">{X("పూర్తి కథనం చదవండి","पूरी खबर पढ़ें","Read the full report")} ↗</a></>}</article>;
+  if(selected) return <article className="max-w-3xl mx-auto"><a href="#" className="text-red-600 text-sm font-bold">← {L("హోమ్")}</a><div className="mt-5 text-sm font-bold text-red-600">{labels[selected.section]}</div><h1 className="mt-2 text-3xl sm:text-4xl font-extrabold">{translatedHeadline(selected)}</h1>{pic(selected,"h-64 sm:h-80 rounded-2xl mt-6")}{selected.editorBody ? <div className="mt-6 whitespace-pre-wrap leading-8">{selected.editorBody}</div> : <p className="mt-6 text-neutral-600 dark:text-neutral-300">{X("పూర్తి కథనం ప్రస్తుతం అందుబాటులో లేదు.","पूरी खबर अभी उपलब्ध नहीं है।","The full article is not available yet.")}</p>}</article>;
   return <div>
     {!active && SITE.sections.widgets && <div className="mb-6"><Widgets/></div>}
     {!visible.length && <p className="py-12 text-neutral-500">{X("ఈ విభాగంలో ప్రస్తుతం వార్తలు అందుబాటులో లేవు.","इस श्रेणी में अभी समाचार उपलब्ध नहीं हैं।","No stories are available in this category right now.")}</p>}
     {visible.length>0 && !active && <section className="grid lg:grid-cols-5 gap-5">
-      <a href={storyLink(visible[0])} onClick={onEdit?e=>{e.preventDefault();onEdit(visible[0])}:undefined} className={"story-card relative lg:col-span-3 min-h-[270px] sm:min-h-[350px] rounded-2xl overflow-hidden bg-gradient-to-br "+colors[visible[0].section]+" flex items-end p-6 sm:p-8 text-white"}>{visible[0].kind==="admin"&&visible[0].img&&<img src={visible[0].img} alt="" className="absolute inset-0 w-full h-full object-cover"/>}<div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" aria-hidden="true"></div><div className="relative"><span className="text-xs font-medium bg-red-600 rounded px-2 py-1">{visible[0].kind==="admin"?visible[0].cat:labels[visible[0].section]}</span><h2 className="editorial-heading mt-4 text-2xl sm:text-3xl lg:text-4xl">{translatedHeadline(visible[0])}</h2></div></a>
+      <a href={storyLink(visible[0])} onClick={onEdit?e=>{e.preventDefault();onEdit(visible[0])}:undefined} className={"story-card relative lg:col-span-3 min-h-[270px] sm:min-h-[350px] rounded-2xl overflow-hidden bg-gradient-to-br "+colors[visible[0].section]+" flex items-end p-6 sm:p-8 text-white"}>{visible[0].img&&<img src={visible[0].img} alt="" className="absolute inset-0 w-full h-full object-cover"/>}<div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" aria-hidden="true"></div><div className="relative"><span className="text-xs font-medium bg-red-600 rounded px-2 py-1">{visible[0].kind==="admin"?visible[0].cat:labels[visible[0].section]}</span><h2 className="editorial-heading mt-4 text-2xl sm:text-3xl lg:text-4xl">{translatedHeadline(visible[0])}</h2></div></a>
       <div className="lg:col-span-2 grid gap-3">{visible.slice(1,5).map(small)}</div>
     </section>}
     {!active && SITE.sections.reels && <SocialReels/>}
