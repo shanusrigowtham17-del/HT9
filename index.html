@@ -380,17 +380,17 @@ const Widgets = () => {
     if(!Number.isFinite(fetched) || !Number.isFinite(source) || Date.now()-fetched>36*3600000 || Date.now()-source>48*3600000) return null;
     return new Intl.NumberFormat("en-IN",{maximumFractionDigits:2}).format(entry.value)+" "+entry.unit;
   };
-  return <section className="border border-neutral-200 dark:border-neutral-700 rounded-2xl p-5" aria-label={X("హైదరాబాద్ నేడు","आज हैदराबाद","Hyderabad Today")}>
-    <h2 className="font-bold text-lg">📍 {X("హైదరాబాద్ నేడు","आज हैदराबाद","Hyderabad Today")}</h2>
-    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mt-4">
-      {rates.map(([key,icon,label])=>{const entry=data?.values?.[key],value=format(entry);return <div key={key} className="bg-neutral-100 dark:bg-neutral-800 rounded-xl py-4 px-2 text-center">
-        <div className="text-2xl" aria-hidden="true">{icon}</div>
-        <div className="font-bold mt-1">{value || "—"}</div>
-        <div className="text-sm font-semibold">{label}</div>
+  return <section className="border border-neutral-200 dark:border-neutral-700 rounded-xl px-3 py-3" aria-label={X("హైదరాబాద్ నేడు","आज हैदराबाद","Hyderabad Today")}>
+    <h2 className="font-bold text-sm">📍 {X("హైదరాబాద్ నేడు","आज हैदराबाद","Hyderabad Today")}</h2>
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 mt-2">
+      {rates.map(([key,icon,label])=>{const entry=data?.values?.[key],value=format(entry);return <div key={key} className="bg-neutral-100 dark:bg-neutral-800 rounded-lg py-1.5 px-2 text-center">
+        <div className="text-base" aria-hidden="true">{icon}</div>
+        <div className="font-bold text-sm leading-tight">{value || "—"}</div>
+        <div className="text-xs font-medium">{label}</div>
         {!value && <div className="text-xs text-neutral-500 mt-1">{entry ? stale : unavailable}</div>}
       </div>})}
     </div>
-    {data?.retrieved_at && <p className="text-xs text-neutral-500 mt-3">{X("సేకరించిన సమయం","डेटा प्राप्त","Retrieved")}: {new Date(data.retrieved_at).toLocaleString(LANG==="te"?"te-IN":LANG==="hi"?"hi-IN":"en-IN",{timeZone:"Asia/Kolkata"})} · <a href="https://www.telanganapatrika.in/daily-rates-hyderabad/" target="_blank" rel="noopener noreferrer" className="underline">{X("ధరల మూలం","मूल्य स्रोत","Rates source")}</a> · <a href="https://wttr.in/Hyderabad" target="_blank" rel="noopener noreferrer" className="underline">{X("వాతావరణ మూలం","मौसम स्रोत","Weather source")}</a></p>}
+    {data?.retrieved_at && <p className="text-xs text-neutral-500 mt-2">{X("సేకరించిన సమయం","डेटा प्राप्त","Retrieved")}: {new Date(data.retrieved_at).toLocaleString(LANG==="te"?"te-IN":LANG==="hi"?"hi-IN":"en-IN",{timeZone:"Asia/Kolkata"})} · <a href="https://www.telanganapatrika.in/daily-rates-hyderabad/" target="_blank" rel="noopener noreferrer" className="underline">{X("ధరల మూలం","मूल्य स्रोत","Rates source")}</a> · <a href="https://wttr.in/Hyderabad" target="_blank" rel="noopener noreferrer" className="underline">{X("వాతావరణ మూలం","मौसम स्रोत","Weather source")}</a></p>}
   </section>;
 };
 function Trending(){
