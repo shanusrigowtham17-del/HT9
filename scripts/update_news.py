@@ -39,3 +39,4 @@ def fetch(endpoint, params):
                              "seen": article.get("published", "")})
     return articles[:20]
 
+
