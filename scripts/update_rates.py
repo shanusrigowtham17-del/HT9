@@ -8,7 +8,10 @@ BASE = "https://api.apimitra.in"
 TIME = datetime.now(timezone.utc).isoformat()
 
 def get(path):
-    request = Request(BASE + path, headers={"User-Agent": "HT9News/1.0", "Accept": "application/json"})
+    key = os.environ.get("APIMITRA_API_KEY", "")
+    if not key:
+        raise ValueError("API Mitra key missing")
+    request = Request(BASE + path, headers={"User-Agent": "HT9News/1.0", "Accept": "application/json", "x-api-key": key})
     with urlopen(request, timeout=20) as response:
         data = json.load(response)
     if data.get("status") != "ok":
