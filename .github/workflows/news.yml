@@ -24,6 +24,8 @@ jobs:
           GOOGLE_TRANSLATE_API_KEY: ${{ secrets.GOOGLE_TRANSLATE_API_KEY }}
         run: python3 scripts/update_news.py
       - name: Update Hyderabad prices and weather
+        env:
+          APIMITRA_API_KEY: ${{ secrets.APIMITRA_API_KEY }}
         run: python3 scripts/update_rates.py
       - name: Publish updated feed
         run: |
