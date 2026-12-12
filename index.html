@@ -645,7 +645,7 @@ function ExternalNews(){
     let active=true;
     const load=async()=>{
       try {
-        const response=await fetch("./news.json",{cache:"no-cache"});
+        const response=await fetch("https://raw.githubusercontent.com/shanusrigowtham17-del/HT9/main/news.json",{cache:"no-cache"});
         if(!response.ok) throw new Error("Feed not available");
         const data=await response.json();
         if(active){setFeed(data);setError(false);}
