@@ -104,7 +104,7 @@ const SEEDTR = {
   11:{hi:{t:"स्थानीय निकाय चुनावों पर दलों की रणनीति: जमीनी स्तर पर हलचल"},en:{t:"Parties' strategies for local body polls: activity heats up on the ground"}},
   12:{hi:{t:"हैदराबादी बिरयानी का रिकॉर्ड: एक दिन में एक लाख ऑर्डर"},en:{t:"Hyderabadi biryani record: one lakh orders in a single day"}}
 };
-function loc(a){ a=a.filter(n=>n.st!=="draft").slice().sort((x,y)=>(y.hero?1:0)-(x.hero?1:0)); return a.map(n=>{
+function loc(a){ a=a.filter(n=>n.st!=="draft" && (LANG==="te" || ((n.tr&&n.tr[LANG]&&n.tr[LANG].t)||(SEEDTR[n.id]&&SEEDTR[n.id][LANG]&&SEEDTR[n.id][LANG].t)))).slice().sort((x,y)=>(y.hero?1:0)-(x.hero?1:0)); return a.map(n=>{
   const tr = (n.tr&&n.tr[LANG]&&n.tr[LANG].t) ? n.tr[LANG] : ((SEEDTR[n.id]&&SEEDTR[n.id][LANG])||{});
   let tm = n.time; const m = /^(\d+) (నిమిషాల|గంటల)/.exec(n.time||"");
   if(LANG!=="te"){ if(m) tm = LANG==="hi" ? m[1]+" "+(m[2]==="గంటల"?"घंटे":"मिनट")+" पहले" : m[1]+(m[2]==="గంటల"?" hours":" min")+" ago"; else if(n.time==="ఇప్పుడే") tm = LANG==="hi"?"अभी":"Just now"; }
@@ -130,15 +130,17 @@ const Tag = ({children}) => (
   <span className="inline-block bg-red-600 text-white text-[11px] font-semibold px-2 py-0.5 rounded">{children}</span>
 );
 
+function matchesNewsLanguage(item){
+  return (item.language || "en") === LANG;
+}
 function translatedHeadline(item){
-  if(LANG==="en") return item.title || item.t || "";
-  return item.translations?.[LANG] || item.title || item.t || "";
+  return item.title || item.t || "";
 }
 function Ticker(){
   const [feed,setFeed]=useState(null);
   React.useEffect(()=>{let alive=true;const load=()=>fetch("https://raw.githubusercontent.com/shanusrigowtham17-del/HT9/main/news.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(x=>{if(alive)setFeed(x)}).catch(()=>{});load();const timer=setInterval(load,300000);return ()=>{alive=false;clearInterval(timer)}},[]);
   const br = NEWS.filter(n=>n.brk);
-  const fallback=feed ? [...(feed.sections.local||[]),...(feed.sections.national||[]),...(feed.sections.international||[])].slice(0,10).map(n=>({t:translatedHeadline(n),url:n.url})) : [];
+  const fallback=feed ? [...(feed.sections.local||[]),...(feed.sections.national||[]),...(feed.sections.international||[])].filter(matchesNewsLanguage).slice(0,10).map(n=>({t:translatedHeadline(n),url:n.url})) : [];
   const items = br.length ? br : NEWS.length ? NEWS.slice(0,8) : fallback;
   const row = items.concat(items);
   return (
@@ -671,23 +673,24 @@ function ExternalNews({active}){
     "హైదరాబాద్":/hyderabad|secunderabad|cyberabad/i,
     "తెలంగాణ":/telangana|hyderabad|warangal|karimnagar|nizamabad|khammam/i,
     "వైరల్":/viral|social media|trending/i,
-    "క్రైమ్":/crime|arrest|police|murder|fraud|court|assault|theft|cybercrime/i,
-    "రాజకీయాలు":/politic|election|minister|government|congress|bjp|party|assembly/i,
-    "వినోదం":/film|movie|cinema|actor|actress|entertainment/i
+    "క్రైమ్":/crime|arrest|police|murder|fraud|court|assault|theft|cybercrime|पुलिस|अपराध|गिरफ्तार|हत्या|अदालत/i,
+    "రాజకీయాలు":/politic|election|minister|government|congress|bjp|party|assembly|चुनाव|सरकार|मंत्री|राजनीति|संसद/i,
+    "వినోదం":/film|movie|cinema|actor|actress|entertainment|फिल्म|अभिनेता|सिनेमा|मनोरंजन/i
   };
-  const all=Object.values(feed.sections).flat();
+  const all=Object.values(feed.sections).flat().filter(matchesNewsLanguage);
   const visible=active ? all.filter(item=>patterns[active]?.test(item.title)) : null;
   const card=item=><a key={item.url} href={item.url} target="_blank" rel="noopener noreferrer" className="border border-neutral-200 dark:border-neutral-700 rounded-xl p-4 hover:border-red-500">
     <h3 className="font-semibold">{translatedHeadline(item)}</h3>
     <span className="text-xs text-neutral-500">{X("మూల వార్త చదవండి","मूल समाचार पढ़ें","Read original story")} ↗</span>
   </a>;
   return <div>
-    {active ? <section><h2 className="text-xl font-bold border-l-4 border-red-600 pl-3">{L(active)}</h2>
+    {!all.length && <p className="py-12 text-neutral-500">{X("ప్రస్తుతం తెలుగు వార్తలు అందుబాటులో లేవు.","अभी हिंदी समाचार उपलब्ध नहीं हैं।","No English news is available right now.")}</p>}
+    {all.length>0 && (active ? <section><h2 className="text-xl font-bold border-l-4 border-red-600 pl-3">{L(active)}</h2>
       {visible.length ? <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">{visible.map(card)}</div> : <p className="mt-4 text-neutral-500">{X("ఈ విభాగంలో ప్రస్తుతం వార్తలు లేవు.","इस श्रेणी में अभी कोई समाचार नहीं है।","No stories in this category right now.")}</p>}
     </section> : Object.entries(labels).map(([key,label])=><section key={key} className="mt-8">
       <h2 className="text-xl font-bold border-l-4 border-red-600 pl-3">{label}</h2>
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">{(feed.sections[key]||[]).map(card)}</div>
-    </section>)}
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">{(feed.sections[key]||[]).filter(matchesNewsLanguage).map(card)}</div>
+    </section>))}
     <div className="mt-8 text-xs text-neutral-500"><a className="underline" href="https://currentsapi.services/" target="_blank" rel="noopener noreferrer">Powered by Currents News API</a></div>
   </div>;
 }
