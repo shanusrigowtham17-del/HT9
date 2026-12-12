@@ -29,12 +29,12 @@ html,body{max-width:100%;overflow-x:clip}
 .section-kicker{display:block;font-size:.65rem;font-weight:600;letter-spacing:.15em;color:#dc2626;margin-bottom:.25rem}
 .reels-section{padding-top:2.5rem;margin-top:2.5rem;border-top:1px solid #e5e5e5}
 .dark .reels-section{border-color:#404040}
-.reels-track{display:flex;gap:.75rem;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding:0 0 .75rem;scrollbar-width:thin}
+.reels-track{display:flex;gap:.75rem;overflow-x:auto;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding:0 0 .75rem;scrollbar-width:thin}
 .reel-card{flex:0 0 min(326px,88vw);min-width:0;scroll-snap-align:start;border:1px solid #e5e5e5;border-radius:14px;overflow:hidden;background:#fff}
 .dark .reel-card{border-color:#404040;background:#171717}
 .reel-card iframe{width:100%;height:470px;border:0;background:#fff}
 .reel-card>a{display:block;font-size:.75rem;color:#dc2626;padding:.7rem 1rem;font-weight:500}
-.rates-strip{display:flex;overflow-x:auto;gap:.5rem;scrollbar-width:thin;overscroll-behavior-x:contain}
+.rates-strip{display:flex;overflow-x:auto;-webkit-overflow-scrolling:touch;gap:.5rem;scrollbar-width:thin;overscroll-behavior-x:contain}
 .rate-item{flex:1 0 145px;min-width:0;padding:.65rem .75rem;border-left:1px solid #e5e5e5}
 .rate-item:first-child{border-left:0}
 .dark .rate-item{border-color:#404040}
@@ -711,7 +711,8 @@ function Admin({onChange}){
 }
 
 function SocialReels(){
- const reels=["Dgzu-gfubcm","DgzrnmphajX","DgzK5KABzdw","DgzIaFrB6Ig","DgzGAkpOpJi"];
+ const [reels,setReels]=useState(["Dgzu-gfubcm","DgzrnmphajX","DgzK5KABzdw","DgzIaFrB6Ig","DgzGAkpOpJi"]);
+ React.useEffect(()=>{let alive=true;const load=()=>fetch("https://raw.githubusercontent.com/shanusrigowtham17-del/HT9/main/instagram-reels.json?v="+Math.floor(Date.now()/300000),{cache:"no-store"}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(data=>{const ids=Array.isArray(data.reels)?data.reels.filter(id=>typeof id==="string" && /^[A-Za-z0-9_-]{5,30}$/.test(id)).slice(0,5):[];if(alive&&ids.length)setReels([...new Set(ids)])}).catch(()=>{});load();const timer=setInterval(load,300000);return ()=>{alive=false;clearInterval(timer)}},[]);
  return <section className="reels-section" aria-labelledby="reels-title"><div className="section-heading"><div><span className="section-kicker">HT9 / INSTAGRAM</span><h2 id="reels-title">{X("వీడియోలు & రీల్స్","वीडियो और रील्स","Videos & Reels")}</h2></div><a href={SOCIAL.ig} target="_blank" rel="noopener noreferrer">{X("అన్ని రీల్స్","सभी रील्स","All reels")} ↗</a></div><div className="reels-track" tabIndex="0" aria-label={X("రీల్స్ చూడటానికి స్క్రోల్ చేయండి","रील्स देखने के लिए स्क्रॉल करें","Scroll to browse reels")}>{reels.map((id,i)=><div className="reel-card" key={id}><iframe title={"HT9 Instagram reel "+(i+1)} src={"https://www.instagram.com/reel/"+id+"/embed/"} loading="lazy" allow="encrypted-media; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin"></iframe><a href={"https://www.instagram.com/reel/"+id+"/"} target="_blank" rel="noopener noreferrer">{X("Instagram లో చూడండి","Instagram पर देखें","View on Instagram")} ↗</a></div>)}</div></section>;
 }
 function ExternalNews({active}){
