@@ -123,7 +123,14 @@ def main():
     existing = {item["url"] for item in sections["local"]}
     sections["local"].extend(item for item in sections.pop("regional") if item["url"] not in existing)
     sections["national"].extend(sections.pop("hindi"))
-    sections["local"].extend(fetch_telugu_news())
+    for item in fetch_telugu_news():
+        path = urlparse(item["url"]).path.lower()
+        if "/news/international/" in path or "/news/world/" in path:
+            sections["international"].append(item)
+        elif "/news/india/" in path:
+            sections["national"].append(item)
+        else:
+            sections["local"].append(item)
     payload = {"updated_at": datetime.now(timezone.utc).isoformat(), "sections": sections}
     with open("news.json.tmp", "w", encoding="utf-8") as output:
         json.dump(payload, output, ensure_ascii=False, indent=2)
