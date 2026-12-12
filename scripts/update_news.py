@@ -1,4 +1,5 @@
 import json
+import html
 import os
 import time
 from datetime import datetime, timezone
@@ -47,6 +48,37 @@ def allowed(url):
     host = (parsed.hostname or "").lower()
     return parsed.scheme == "https" and any(host == d or host.endswith("." + d) for d in DOMAINS)
 
+def translate_headlines(sections):
+    key = os.environ.get("GOOGLE_TRANSLATE_API_KEY", "")
+    if not key:
+        print("Translation key missing; original headlines retained")
+        return
+    articles = [item for items in sections.values() for item in items]
+    texts = [item["title"] for item in articles]
+    # Limit translation to 8,000 input characters total across both languages per run.
+    if sum(len(text) for text in texts) * 2 > 8000:
+        print("Translation budget exceeded; original headlines retained")
+        return
+    try:
+        translations = {}
+        for language in ("te", "hi"):
+            request = Request(
+                "https://translation.googleapis.com/language/translate/v2",
+                data=json.dumps({"q": texts, "target": language, "source": "en", "format": "text"}).encode(),
+                headers={"Content-Type": "application/json", "X-goog-api-key": key},
+                method="POST",
+            )
+            with urlopen(request, timeout=45) as response:
+                result = json.load(response)
+            items = result["data"]["translations"]
+            if len(items) != len(articles):
+                raise ValueError("Translation count mismatch")
+            translations[language] = [html.unescape(item["translatedText"]) for item in items]
+        for index, article in enumerate(articles):
+            article["translations"] = {language: translations[language][index] for language in translations}
+    except (HTTPError, OSError, KeyError, ValueError, json.JSONDecodeError):
+        print("Translation unavailable; original headlines retained")
+
 def main():
     sections = {}
     for section, query in QUERIES.items():
@@ -55,6 +87,7 @@ def main():
             raise ValueError("No trusted headlines returned for " + section)
     existing = {item["url"] for item in sections["local"]}
     sections["local"].extend(item for item in sections.pop("regional") if item["url"] not in existing)
+    translate_headlines(sections)
     payload = {"updated_at": datetime.now(timezone.utc).isoformat(), "sections": sections}
     with open("news.json.tmp", "w", encoding="utf-8") as output:
         json.dump(payload, output, ensure_ascii=False, indent=2)
