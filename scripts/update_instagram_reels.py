@@ -1,59 +1,50 @@
 #!/usr/bin/env python3
-"""Refresh public reel IDs using an authorized Instagram Graph API account."""
+"""Collect visible, public HT9 reel links without account credentials."""
 import json
-import os
 import re
 import sys
 from datetime import datetime, timezone
+from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urlencode, urlparse
+from urllib.parse import urljoin, urlparse
 from urllib.request import Request, urlopen
 
-API = "https://graph.facebook.com/v24.0/"
-EXPECTED = "hyderabad_times9"
-
-def get(path, params, token):
-    url = API + path + "?" + urlencode(params)
-    req = Request(url, headers={"Authorization": "Bearer " + token, "Accept": "application/json"})
-    with urlopen(req, timeout=20) as response:
-        return json.load(response)
-
-def select_reels(items):
-    selected = []
-    for item in sorted(items, key=lambda x: x.get("timestamp", ""), reverse=True):
-        if item.get("media_product_type") != "REELS":
-            continue
-        parsed = urlparse(item.get("permalink", ""))
-        match = re.fullmatch(r"/(?:reel|reels)/([A-Za-z0-9_-]{5,30})/?", parsed.path)
-        if parsed.scheme != "https" or parsed.hostname not in ("instagram.com", "www.instagram.com") or not match:
-            continue
-        code = match.group(1)
-        if code not in selected:
-            selected.append(code)
-        if len(selected) == 5:
-            break
-    return selected
+PROFILE = "https://www.instagram.com/hyderabad_times9/"
+class ReelLinks(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.codes = []
+    def handle_starttag(self, tag, attrs):
+        if tag != "a":
+            return
+        href = dict(attrs).get("href", "")
+        url = urlparse(urljoin(PROFILE, href))
+        if url.scheme != "https" or url.hostname not in ("www.instagram.com", "instagram.com"):
+            return
+        match = re.fullmatch(r"/hyderabad_times9/reel/([A-Za-z0-9_-]{5,30})/?", url.path, re.I)
+        if match and match.group(1) not in self.codes:
+            self.codes.append(match.group(1))
 
 def main():
-    token = os.environ.get("INSTAGRAM_ACCESS_TOKEN", "").strip()
-    user_id = os.environ.get("INSTAGRAM_USER_ID", "").strip()
-    if not token or not re.fullmatch(r"[0-9]{5,30}", user_id):
-        print("Instagram API credentials not configured; keeping existing reels.")
-        return 0
+    request = Request(PROFILE, headers={"User-Agent": "Mozilla/5.0 (compatible; HT9ReelFeed/1.0)", "Accept": "text/html"})
     try:
-        profile = get(user_id, {"fields": "username"}, token)
-        if profile.get("username", "").lower() != EXPECTED:
-            raise ValueError("The configured Instagram account does not match HT9.")
-        result = get(user_id + "/media", {"fields": "media_product_type,permalink,timestamp", "limit": "100"}, token)
-        reels = select_reels(result["data"])
-        if not reels:
-            raise ValueError("No public reels returned; keeping existing reels.")
-        data = {"reels": reels, "updated_at": datetime.now(timezone.utc).isoformat()}
-        Path("instagram-reels.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
-        print("Updated reel feed with", len(reels), "entries.")
+        with urlopen(request, timeout=20) as response:
+            if urlparse(response.geturl()).hostname not in ("www.instagram.com", "instagram.com"):
+                raise ValueError("Unexpected redirect")
+            page = response.read(4_000_001)
+        if len(page) > 4_000_000:
+            raise ValueError("Profile response is too large")
+        parser = ReelLinks()
+        parser.feed(page.decode("utf-8", errors="replace"))
+        reels = parser.codes[:5]
+        if len(reels) < 5:
+            raise ValueError("Fewer than five public reel links found")
+        output = {"reels": reels, "updated_at": datetime.now(timezone.utc).isoformat()}
+        Path("instagram-reels.json").write_text(json.dumps(output, indent=2) + "\n", encoding="utf-8")
+        print("Updated public reel feed with", len(reels), "entries")
         return 0
     except Exception as exc:
-        print("Instagram feed update failed; existing reels retained. Error type:", type(exc).__name__, file=sys.stderr)
+        print("Public Instagram update failed; existing reels retained:", type(exc).__name__, file=sys.stderr)
         return 1
 
 if __name__ == "__main__":
