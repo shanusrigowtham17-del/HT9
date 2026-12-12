@@ -2,6 +2,7 @@ import json
 import html
 import os
 import time
+import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from urllib.parse import urlencode, urlparse
 from urllib.request import Request, urlopen
@@ -82,34 +83,36 @@ def translate_headlines(sections):
         print("Translation unavailable; original headlines retained")
 
 def fetch_telugu_news():
-    key = os.environ.get("NEWSDATA_API_KEY", "")
-    if not key:
-        print("Telugu news provider key is not configured")
-        return []
-    params = urlencode({"apikey": key, "language": "te", "country": "in"})
+    # Oneindia provides this public RSS feed and offers its news widgets for websites.
+    feed_url = "https://telugu.oneindia.com/rss/feeds/telugu-news-fb.xml"
     try:
-        request = Request("https://newsdata.io/api/1/latest?" + params,
-                          headers={"User-Agent": "HT9News/1.0"})
+        request = Request(feed_url, headers={"User-Agent": "HT9News/1.0"})
         with urlopen(request, timeout=30) as response:
-            result = json.load(response)
-        if result.get("status") != "success" or not isinstance(result.get("results"), list):
-            raise ValueError("invalid response")
-        publishers = {"v6velugu.com", "tv9telugu.com", "eenadu.net", "ntnews.com",
-                      "andhrajyothy.com", "sakshi.com"}
+            content = response.read(1024 * 1024 + 1)
+        if len(content) > 1024 * 1024:
+            raise ValueError("Feed exceeds size limit")
+        root = ET.fromstring(content)
         stories = []
-        for item in result["results"]:
-            url, title = item.get("link") or "", (item.get("title") or "").strip()
+        for item in root.findall("./channel/item"):
+            title = (item.findtext("title") or "").strip()
+            url = (item.findtext("link") or "").strip()
             parsed = urlparse(url)
-            host = (parsed.hostname or "").lower()
-            if (title and parsed.scheme == "https" and item.get("language") == "telugu"
-                and any(host == domain or host.endswith("." + domain) for domain in publishers)):
-                stories.append({"title": title[:300], "url": url, "source": host,
-                                "language": "te", "seen": item.get("pubDate", "")})
-        return stories
-    except (HTTPError, OSError, ValueError, json.JSONDecodeError):
-        # Never log the URL or exception: the API key is a query parameter.
-        print("Telugu feed unavailable")
-        return []
+            if title and parsed.scheme == "https" and parsed.hostname == "telugu.oneindia.com":
+                stories.append({"title": title[:300], "url": url, "source": parsed.hostname,
+                                "language": "te", "seen": item.findtext("pubDate") or ""})
+        if not stories:
+            raise ValueError("No valid Telugu headlines in RSS")
+        return stories[:20]
+    except (OSError, ValueError, ET.ParseError):
+        print("Telugu RSS unavailable; retaining previously published Telugu headlines")
+        try:
+            with open("news.json", encoding="utf-8") as saved:
+                existing = json.load(saved)
+            return [item for section in existing.get("sections", {}).values()
+                    for item in section if item.get("language") == "te"][:20]
+        except (OSError, ValueError, TypeError):
+            return []
+
 
 def main():
     sections = {}
