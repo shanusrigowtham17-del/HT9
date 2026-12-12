@@ -2,6 +2,9 @@ name: Refresh HT9 news
 on:
   schedule:
     - cron: '30 0 * * *'
+  push:
+    paths:
+      - 'scripts/update_news.py'
   workflow_dispatch:
 permissions:
   contents: write
