@@ -698,14 +698,14 @@ function ExternalNews({active}){
   if(storyUrl && !selected) return <p className="py-12">{X("ఈ వార్త అందుబాటులో లేదు.","यह समाचार उपलब्ध नहीं है।","This story is no longer available.")} <a href="#" className="text-red-600 underline">{L("హోమ్")}</a></p>;
   if(selected) return <article className="max-w-3xl mx-auto"><a href="#" className="text-red-600 text-sm font-bold">← {L("హోమ్")}</a><div className="mt-5 text-sm font-bold text-red-600">{labels[selected.section]}</div><h1 className="mt-2 text-3xl sm:text-4xl font-extrabold">{translatedHeadline(selected)}</h1>{pic(selected,"h-64 sm:h-80 rounded-2xl mt-6")}<p className="mt-6 text-neutral-600 dark:text-neutral-300">{X("పూర్తి కథనం మూల ప్రచురణలో అందుబాటులో ఉంది.","पूरी खबर मूल प्रकाशक के यहाँ उपलब्ध है।","The full report is available from the original publisher.")}</p><a href={selected.url} target="_blank" rel="noopener noreferrer" className="inline-block mt-4 bg-red-600 text-white font-bold rounded-lg px-4 py-3">{X("పూర్తి కథనం చదవండి","पूरी खबर पढ़ें","Read the full report")} ↗</a></article>;
   return <div>
+    {!active && <div className="mb-6"><Widgets/></div>}
     {!visible.length && <p className="py-12 text-neutral-500">{X("ఈ విభాగంలో ప్రస్తుతం వార్తలు అందుబాటులో లేవు.","इस श्रेणी में अभी समाचार उपलब्ध नहीं हैं।","No stories are available in this category right now.")}</p>}
     {visible.length>0 && !active && <section className="grid lg:grid-cols-5 gap-5">
       <a href={storyLink(visible[0])} className={"relative lg:col-span-3 min-h-[400px] rounded-2xl overflow-hidden bg-gradient-to-br "+colors[visible[0].section]+" flex items-end p-7 text-white"}><span className="absolute top-8 right-8 text-7xl">{symbols[visible[0].section]}</span><div><span className="text-xs font-bold bg-red-600 rounded px-2 py-1">{labels[visible[0].section]}</span><h2 className="mt-4 text-3xl sm:text-4xl font-extrabold">{translatedHeadline(visible[0])}</h2></div></a>
       <div className="lg:col-span-2 grid gap-3">{visible.slice(1,5).map(small)}</div>
     </section>}
     {visible.length>0 && <section className="mt-10"><h2 className="text-xl font-bold border-l-4 border-red-600 pl-3">{active ? L(active) : L("తాజా వార్తలు")}</h2><div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">{(active?visible:visible.slice(5)).map(card)}</div></section>}
-    {!active && <div className="mt-10"><Widgets/></div>}
-    <div className="mt-8 text-xs text-neutral-500"><a className="underline" href="https://currentsapi.services/" target="_blank" rel="noopener noreferrer">Powered by Currents News API</a>{LANG==="te" && all.length>0 && <> · <a className="underline" href="https://telugu.oneindia.com/" target="_blank" rel="noopener noreferrer">Telugu news: Oneindia</a></>}</div>
+
   </div>;
 }
 
