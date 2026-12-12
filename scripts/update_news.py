@@ -4,6 +4,7 @@ import time
 from datetime import datetime, timezone
 from urllib.parse import urlencode, urlparse
 from urllib.request import Request, urlopen
+from urllib.error import HTTPError
 
 API = "https://api.gdeltproject.org/api/v2/doc/doc"
 # Limit headlines to known publishers; links always lead to the original article.
@@ -27,8 +28,15 @@ def fetch(query):
     params = urlencode({"query": query, "mode": "artlist", "format": "json",
                         "timespan": "7d", "sort": "DateDesc", "maxrecords": 250})
     request = Request(API + "?" + params, headers={"User-Agent": "HT9News/1.0"})
-    with urlopen(request, timeout=45) as response:
-        data = json.load(response)
+    for attempt in range(3):
+        try:
+            with urlopen(request, timeout=45) as response:
+                data = json.load(response)
+            break
+        except HTTPError as error:
+            if error.code != 429 or attempt == 2:
+                raise
+            time.sleep(30 * (attempt + 1))
     if not isinstance(data.get("articles"), list):
         raise ValueError("GDELT response did not contain an article list")
     articles = []
@@ -45,7 +53,7 @@ def main():
     sections = {}
     for index, (section, query) in enumerate(QUERIES.items()):
         if index:
-            time.sleep(6)
+            time.sleep(15)
         sections[section] = fetch(query)
         if not sections[section]:
             raise ValueError("No trusted headlines returned for " + section)
