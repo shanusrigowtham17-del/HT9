@@ -150,7 +150,7 @@ function Ticker(){
       </div>
       <div className="overflow-hidden flex-1">
         <div className="ticker flex whitespace-nowrap w-max py-2">
-          {row.map((n,i)=>(<span key={i} className="px-6">{n.url ? <a href={n.url} target="_blank" rel="noopener noreferrer">{n.t}</a> : n.t}<span className="pl-6 opacity-60">●</span></span>))}
+          {row.map((n,i)=>(<span key={i} className="px-6">{n.url ? <a href={"#story-"+encodeURIComponent(n.url)}>{n.t}</a> : n.t}<span className="pl-6 opacity-60">●</span></span>))}
         </div>
       </div>
     </div>
@@ -653,6 +653,8 @@ function Admin({onChange}){
 function ExternalNews({active}){
   const [feed,setFeed] = useState(null);
   const [error,setError] = useState(false);
+  const [storyUrl,setStoryUrl] = useState("");
+  React.useEffect(()=>{const update=()=>{try{setStoryUrl(location.hash.startsWith("#story-")?decodeURIComponent(location.hash.slice(7)):"")}catch(e){setStoryUrl("")}};update();window.addEventListener("hashchange",update);return ()=>window.removeEventListener("hashchange",update)},[]);
   React.useEffect(()=>{
     let active=true;
     const load=async()=>{
@@ -677,20 +679,24 @@ function ExternalNews({active}){
     "రాజకీయాలు":/politic|election|minister|government|congress|bjp|party|assembly|चुनाव|सरकार|मंत्री|राजनीति|संसद/i,
     "వినోదం":/film|movie|cinema|actor|actress|entertainment|फिल्म|अभिनेता|सिनेमा|मनोरंजन/i
   };
-  const all=Object.values(feed.sections).flat().filter(matchesNewsLanguage);
-  const visible=active ? all.filter(item=>patterns[active]?.test(item.title)) : null;
-  const card=item=><a key={item.url} href={item.url} target="_blank" rel="noopener noreferrer" className="border border-neutral-200 dark:border-neutral-700 rounded-xl p-4 hover:border-red-500">
-    <h3 className="font-semibold">{translatedHeadline(item)}</h3>
-    <span className="text-xs text-neutral-500">{X("మూల వార్త చదవండి","मूल समाचार पढ़ें","Read original story")} ↗</span>
-  </a>;
+  const all=Object.entries(feed.sections).flatMap(([section,items])=>items.filter(matchesNewsLanguage).map(item=>({...item,section})));
+  const selected=all.find(item=>item.url===storyUrl);
+  const visible=active ? all.filter(item=>patterns[active]?.test(item.title)) : all;
+  const colors={local:"from-rose-700 via-red-600 to-orange-500",national:"from-indigo-800 via-indigo-600 to-blue-500",international:"from-teal-900 via-emerald-700 to-cyan-600"};
+  const symbols={local:"🏙️",national:"🇮🇳",international:"🌍"};
+  const pic=(item,cls)=><div className={"bg-gradient-to-br "+colors[item.section]+" "+cls+" flex items-center justify-center"} aria-hidden="true"><span className="text-5xl">{symbols[item.section]}</span></div>;
+  const storyLink=item=>"#story-"+encodeURIComponent(item.url);
+  const small=item=><a key={item.url} href={storyLink(item)} className="flex gap-3 border border-neutral-200 dark:border-neutral-700 rounded-2xl p-3 hover:border-red-500">{pic(item,"w-24 h-24 shrink-0 rounded-xl")}<div><span className="text-xs text-red-600 font-bold">{labels[item.section]}</span><h3 className="font-bold mt-1 line-clamp-3">{translatedHeadline(item)}</h3></div></a>;
+  const card=item=><a key={item.url} href={storyLink(item)} className="block rounded-2xl overflow-hidden border border-neutral-200 dark:border-neutral-700 hover:border-red-500">{pic(item,"h-44")}<div className="p-4"><span className="text-xs text-red-600 font-bold">{labels[item.section]}</span><h3 className="font-bold mt-2">{translatedHeadline(item)}</h3></div></a>;
+  if(storyUrl && !selected) return <p className="py-12">{X("ఈ వార్త అందుబాటులో లేదు.","यह समाचार उपलब्ध नहीं है।","This story is no longer available.")} <a href="#" className="text-red-600 underline">{L("హోమ్")}</a></p>;
+  if(selected) return <article className="max-w-3xl mx-auto"><a href="#" className="text-red-600 text-sm font-bold">← {L("హోమ్")}</a><div className="mt-5 text-sm font-bold text-red-600">{labels[selected.section]}</div><h1 className="mt-2 text-3xl sm:text-4xl font-extrabold">{translatedHeadline(selected)}</h1>{pic(selected,"h-64 sm:h-80 rounded-2xl mt-6")}<p className="mt-6 text-neutral-600 dark:text-neutral-300">{X("పూర్తి కథనం మూల ప్రచురణలో అందుబాటులో ఉంది.","पूरी खबर मूल प्रकाशक के यहाँ उपलब्ध है।","The full report is available from the original publisher.")}</p><a href={selected.url} target="_blank" rel="noopener noreferrer" className="inline-block mt-4 bg-red-600 text-white font-bold rounded-lg px-4 py-3">{X("పూర్తి కథనం చదవండి","पूरी खबर पढ़ें","Read the full report")} ↗</a></article>;
   return <div>
-    {!all.length && <p className="py-12 text-neutral-500">{X("ప్రస్తుతం తెలుగు వార్తలు అందుబాటులో లేవు.","अभी हिंदी समाचार उपलब्ध नहीं हैं।","No English news is available right now.")}</p>}
-    {all.length>0 && (active ? <section><h2 className="text-xl font-bold border-l-4 border-red-600 pl-3">{L(active)}</h2>
-      {visible.length ? <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">{visible.map(card)}</div> : <p className="mt-4 text-neutral-500">{X("ఈ విభాగంలో ప్రస్తుతం వార్తలు లేవు.","इस श्रेणी में अभी कोई समाचार नहीं है।","No stories in this category right now.")}</p>}
-    </section> : Object.entries(labels).map(([key,label])=><section key={key} className="mt-8">
-      <h2 className="text-xl font-bold border-l-4 border-red-600 pl-3">{label}</h2>
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">{(feed.sections[key]||[]).filter(matchesNewsLanguage).map(card)}</div>
-    </section>))}
+    {!visible.length && <p className="py-12 text-neutral-500">{X("ఈ విభాగంలో ప్రస్తుతం వార్తలు అందుబాటులో లేవు.","इस श्रेणी में अभी समाचार उपलब्ध नहीं हैं।","No stories are available in this category right now.")}</p>}
+    {visible.length>0 && !active && <section className="grid lg:grid-cols-5 gap-5">
+      <a href={storyLink(visible[0])} className={"relative lg:col-span-3 min-h-[400px] rounded-2xl overflow-hidden bg-gradient-to-br "+colors[visible[0].section]+" flex items-end p-7 text-white"}><span className="absolute top-8 right-8 text-7xl">{symbols[visible[0].section]}</span><div><span className="text-xs font-bold bg-red-600 rounded px-2 py-1">{labels[visible[0].section]}</span><h2 className="mt-4 text-3xl sm:text-4xl font-extrabold">{translatedHeadline(visible[0])}</h2></div></a>
+      <div className="lg:col-span-2 grid gap-3">{visible.slice(1,5).map(small)}</div>
+    </section>}
+    {visible.length>0 && <section className="mt-10"><h2 className="text-xl font-bold border-l-4 border-red-600 pl-3">{active ? L(active) : L("తాజా వార్తలు")}</h2><div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">{(active?visible:visible.slice(5)).map(card)}</div></section>}
     <div className="mt-8 text-xs text-neutral-500"><a className="underline" href="https://currentsapi.services/" target="_blank" rel="noopener noreferrer">Powered by Currents News API</a>{LANG==="te" && all.length>0 && <> · <a className="underline" href="https://telugu.oneindia.com/" target="_blank" rel="noopener noreferrer">Telugu news: Oneindia</a></>}</div>
   </div>;
 }
