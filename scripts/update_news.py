@@ -40,3 +40,23 @@ def fetch(endpoint, params):
     return articles[:20]
 
 
+
+def allowed(url):
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").lower()
+    return parsed.scheme == "https" and any(host == d or host.endswith("." + d) for d in DOMAINS)
+
+def main():
+    sections = {}
+    for section, query in QUERIES.items():
+        sections[section] = fetch(*query)
+        if not sections[section]:
+            raise ValueError("No trusted headlines returned for " + section)
+    payload = {"updated_at": datetime.now(timezone.utc).isoformat(), "sections": sections}
+    with open("news.json.tmp", "w", encoding="utf-8") as output:
+        json.dump(payload, output, ensure_ascii=False, indent=2)
+    os.replace("news.json.tmp", "news.json")
+    print("Updated all three sections")
+
+if __name__ == "__main__":
+    main()
