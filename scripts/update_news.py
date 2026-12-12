@@ -81,6 +81,36 @@ def translate_headlines(sections):
     except (HTTPError, OSError, KeyError, ValueError, json.JSONDecodeError):
         print("Translation unavailable; original headlines retained")
 
+def fetch_telugu_news():
+    key = os.environ.get("NEWSDATA_API_KEY", "")
+    if not key:
+        print("Telugu news provider key is not configured")
+        return []
+    params = urlencode({"apikey": key, "language": "te", "country": "in"})
+    try:
+        request = Request("https://newsdata.io/api/1/latest?" + params,
+                          headers={"User-Agent": "HT9News/1.0"})
+        with urlopen(request, timeout=30) as response:
+            result = json.load(response)
+        if result.get("status") != "success" or not isinstance(result.get("results"), list):
+            raise ValueError("invalid response")
+        publishers = {"v6velugu.com", "tv9telugu.com", "eenadu.net", "ntnews.com",
+                      "andhrajyothy.com", "sakshi.com"}
+        stories = []
+        for item in result["results"]:
+            url, title = item.get("link") or "", (item.get("title") or "").strip()
+            parsed = urlparse(url)
+            host = (parsed.hostname or "").lower()
+            if (title and parsed.scheme == "https" and item.get("language") == "telugu"
+                and any(host == domain or host.endswith("." + domain) for domain in publishers)):
+                stories.append({"title": title[:300], "url": url, "source": host,
+                                "language": "te", "seen": item.get("pubDate", "")})
+        return stories
+    except (HTTPError, OSError, ValueError, json.JSONDecodeError):
+        # Never log the URL or exception: the API key is a query parameter.
+        print("Telugu feed unavailable")
+        return []
+
 def main():
     sections = {}
     for section, query in QUERIES.items():
@@ -90,6 +120,7 @@ def main():
     existing = {item["url"] for item in sections["local"]}
     sections["local"].extend(item for item in sections.pop("regional") if item["url"] not in existing)
     sections["national"].extend(sections.pop("hindi"))
+    sections["local"].extend(fetch_telugu_news())
     payload = {"updated_at": datetime.now(timezone.utc).isoformat(), "sections": sections}
     with open("news.json.tmp", "w", encoding="utf-8") as output:
         json.dump(payload, output, ensure_ascii=False, indent=2)
