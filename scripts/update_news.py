@@ -16,7 +16,7 @@ DOMAINS = {
 QUERIES = {
     "local": ("search", {"query": "Hyderabad OR Telangana", "language": "en", "page_size": 20}),
     "national": ("latest-news", {"country": "IN", "language": "en", "page_size": 20}),
-    "international": ("latest-news", {"language": "en", "page_size": 20}),
+    "international": ("search", {"domain": "bbc.com", "language": "en", "page_size": 20}),
 }
 def fetch(endpoint, params):
     key = os.environ.get("CURRENTS_API_KEY", "")
