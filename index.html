@@ -354,12 +354,27 @@ const PAGES = {
   terms:[["నిబంధనలు","नियम और शर्तें","Terms of Use"],["HT9 లోని కంటెంట్ కాపీరైట్ పరిధిలో ఉంటుంది; అనుమతి లేకుండా పునఃప్రచురణ చేయరాదు.","కామెంట్లలో దూషణలు, తప్పుడు సమాచారం నిషేధం; అలాంటివి తొలగించే హక్కు మాకుంది."]]
 };
 const Ad = () => <div className="border border-dashed border-neutral-300 dark:border-neutral-700 rounded-xl text-center text-xs text-neutral-400 py-6">{X("ప్రకటన స్థలం","विज्ञापन स्थान","Ad space")}</div>;
-const Widgets = () => (
-  <div className={card}>
-    <div className="font-bold text-sm">{X("హైదరాబాద్ రోజువారీ ధరలు","हैदराबाद दैनिक दरें","Hyderabad daily rates")}</div>
-    <p className="mt-2 text-sm text-neutral-500">{X("ధరల సమాచారం ప్రస్తుతం అందుబాటులో లేదు.","मूल्य जानकारी अभी उपलब्ध नहीं है।","Price information is currently unavailable.")}</p>
-  </div>
-);
+const Widgets = () => {
+  const unavailable = X("అందుబాటులో లేదు","उपलब्ध नहीं","Unavailable");
+  const rates = [
+    ["☁️", X("వాతావరణం","मौसम","Weather")],
+    ["⛽", X("పెట్రోల్","पेट्रोल","Petrol")],
+    ["⛽", X("డీజిల్","डीज़ल","Diesel")],
+    ["🥇", X("బంగారం","सोना","Gold")],
+    ["🥈", X("వెండి","चाँदी","Silver")]
+  ];
+  return <section className="border border-neutral-200 dark:border-neutral-700 rounded-2xl p-5" aria-label={X("హైదరాబాద్ నేడు","आज हैदराबाद","Hyderabad Today")}>
+    <h2 className="font-bold text-lg">📍 {X("హైదరాబాద్ నేడు","आज हैदराबाद","Hyderabad Today")}</h2>
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mt-4">
+      {rates.map(([icon,label])=><div key={label} className="bg-neutral-100 dark:bg-neutral-800 rounded-xl py-4 px-2 text-center">
+        <div className="text-2xl" aria-hidden="true">{icon}</div>
+        <div className="font-bold mt-1">—</div>
+        <div className="text-sm font-semibold">{label}</div>
+        <div className="text-xs text-neutral-500 mt-1">{unavailable}</div>
+      </div>)}
+    </div>
+  </section>;
+};
 function Trending(){
   const s = jget("ht9_stats_v1",{});
   const list = NEWS.slice().sort((a,b)=>((s[b.id]&&s[b.id].v)||0)-((s[a.id]&&s[a.id].v)||0)).slice(0,5);
@@ -689,6 +704,7 @@ function ExternalNews({active}){
       <div className="lg:col-span-2 grid gap-3">{visible.slice(1,5).map(small)}</div>
     </section>}
     {visible.length>0 && <section className="mt-10"><h2 className="text-xl font-bold border-l-4 border-red-600 pl-3">{active ? L(active) : L("తాజా వార్తలు")}</h2><div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">{(active?visible:visible.slice(5)).map(card)}</div></section>}
+    {!active && <div className="mt-10"><Widgets/></div>}
     <div className="mt-8 text-xs text-neutral-500"><a className="underline" href="https://currentsapi.services/" target="_blank" rel="noopener noreferrer">Powered by Currents News API</a>{LANG==="te" && all.length>0 && <> · <a className="underline" href="https://telugu.oneindia.com/" target="_blank" rel="noopener noreferrer">Telugu news: Oneindia</a></>}</div>
   </div>;
 }
