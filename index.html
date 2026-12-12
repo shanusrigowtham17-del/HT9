@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="te">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hyderabad Times 9 - HT9</title>
+<meta name="description" content="హైదరాబాద్, తెలంగాణ తాజా తెలుగు వార్తలు: క్రైమ్, రాజకీయాలు, వైరల్, వినోదం — HT9">
+<meta property="og:site_name" content="Hyderabad Times 9 - HT9">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Telugu:wght@400;600;800&family=Inter:wght@600;800;900&display=swap">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>tailwind.config={darkMode:'class'}</script>
+<script>try{var t=localStorage.getItem("ht9_theme")||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");document.documentElement.classList.toggle("dark",t==="dark")}catch(e){}</script>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{font-family:'Noto Sans Telugu','Inter',system-ui,sans-serif;background:#fff}
+.dark body{background:#0a0a0a}
+@keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.ticker{animation:tick 45s linear infinite}
+.ticker:hover{animation-play-state:paused}
+@keyframes pulse2{0%,100%{opacity:1}50%{opacity:.3}}
+.live{animation:pulse2 1.2s infinite}
+.nav::-webkit-scrollbar{display:none}
+</style>
+</head>
+<body class="text-neutral-900 dark:text-neutral-100">
+<div id="root"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script type="text/babel">
+const { useState } = React;
+
+const CATS = ["హైదరాబాద్","తెలంగాణ","వైరల్","క్రైమ్","రాజకీయాలు","వినోదం"];
+const STYLE = {
+  "హైదరాబాద్":["from-rose-600 to-orange-500","🏙️"],
+  "తెలంగాణ":["from-emerald-600 to-teal-500","🌾"],
+  "వైరల్":["from-fuchsia-600 to-pink-500","🔥"],
+  "క్రైమ్":["from-slate-800 to-red-700","🚨"],
+  "రాజకీయాలు":["from-indigo-700 to-blue-500","🏛️"],
+  "వినోదం":["from-amber-500 to-red-500","🎬"],
+};
+const SEED = [
+  {id:1,v:"jNQXAC9IVRw",cat:"హైదరాబాద్",t:"హైదరాబాద్‌లో భారీ వర్షం: లోతట్టు ప్రాంతాలు జలమయం, నగరంలో ట్రాఫిక్ స్తంభన",d:"గత రెండు గంటలుగా కురుస్తున్న వర్షానికి నగరంలోని పలు కాలనీల్లో రోడ్లపైకి నీరు చేరింది. అధికారులు అప్రమత్తంగా ఉండాలని సూచించారు.",time:"30 నిమిషాల క్రితం"},
+  {id:2,cat:"తెలంగాణ",t:"రైతు భరోసా నిధులు విడుదల: రాష్ట్రవ్యాప్తంగా లక్షలాది రైతులకు లబ్ధి",time:"1 గంట క్రితం"},
+  {id:3,cat:"రాజకీయాలు",t:"అసెంబ్లీ సమావేశాలు నవంబర్‌లో: కీలక బిల్లులు సిద్ధం చేస్తున్న ప్రభుత్వం",time:"2 గంటల క్రితం"},
+  {id:4,cat:"క్రైమ్",t:"సైబర్ మోసాల ముఠా అరెస్ట్: రూ. 5 కోట్లు స్వాధీనం",time:"3 గంటల క్రితం"},
+  {id:5,v:"jNQXAC9IVRw",cat:"వైరల్",t:"సోషల్ మీడియాలో వైరల్: చార్మినార్ వద్ద యువకుడి డ్యాన్స్ వీడియో",time:"4 గంటల క్రితం"},
+  {id:6,cat:"వినోదం",t:"టాలీవుడ్‌లో కొత్త సినిమా ప్రకటన: ఫస్ట్ లుక్ విడుదల",time:"5 గంటల క్రితం"},
+  {id:7,cat:"హైదరాబాద్",t:"మెట్రో రెండో దశ పనులు వేగవంతం: కొత్త మార్గాలకు ఆమోదం",time:"6 గంటల క్రితం"},
+  {id:8,cat:"తెలంగాణ",t:"ఇంటర్ పరీక్షల షెడ్యూల్ విడుదల: మార్చిలో ప్రారంభం",time:"7 గంటల క్రితం"},
+  {id:9,cat:"క్రైమ్",t:"జాతీయ రహదారిపై రోడ్డు ప్రమాదం: ముగ్గురికి గాయాలు",time:"8 గంటల క్రితం"},
+  {id:10,cat:"వినోదం",t:"ఓటీటీలో ఈ వారం విడుదలయ్యే సినిమాలు, వెబ్ సిరీస్‌లు ఇవే",time:"9 గంటల క్రితం"},
+  {id:11,cat:"రాజకీయాలు",t:"స్థానిక సంస్థల ఎన్నికలపై పార్టీల వ్యూహాలు: క్షేత్రస్థాయిలో హడావుడి",time:"10 గంటల క్రితం"},
+  {id:12,cat:"వైరల్",t:"హైదరాబాదీ బిర్యానీ రికార్డు: ఒకే రోజులో లక్ష ఆర్డర్లు",time:"11 గంటల క్రితం"},
+];
+
+// Set these two public values from Supabase Project Settings > API.
+const SUPABASE_URL = "https://eycllkanuhwugoylivcb.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_M_zMihvTRtYTLOV8y1k8Lw_ZUsoz3mG";
+const configured = !SUPABASE_URL.startsWith("YOUR_") && !SUPABASE_ANON_KEY.startsWith("YOUR_");
+const db = configured && window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+function loadNews(){ return []; }
+async function refreshNews(){
+  if(!db) return;
+  const {data,error} = await db.from("ht9_news").select("id,data").order("id",{ascending:false});
+  if(error) throw error;
+  RAW=(data||[]).map(row=>({...row.data,id:Number(row.id)})); NEWS=loc(RAW);
+  window.dispatchEvent(new Event("ht9-news"));
+}
+async function saveNews(list){
+  if(!db) throw new Error("Supabase setup is incomplete.");
+  const before = new Map(RAW.map(n=>[n.id,n]));
+  const after = new Map(list.map(n=>[n.id,n]));
+  const changed = list.filter(n=>JSON.stringify(before.get(n.id))!==JSON.stringify(n));
+  const removed = [...before.keys()].filter(id=>!after.has(id));
+  // Each action changes only the affected rows, avoiding whole-feed overwrites.
+  if(changed.length){ const {error}=await db.from("ht9_news").upsert(changed.map(n=>({id:n.id,data:n}))); if(error) throw error; }
+  if(removed.length){ const {error}=await db.from("ht9_news").delete().in("id",removed); if(error) throw error; }
+  await refreshNews();
+}
+const ytId = u => { u=(u||"").trim(); const m=/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/.exec(u); return m?m[1]:(/^[\w-]{11}$/.test(u)?u:""); };
+const UI = {
+  "హైదరాబాద్":{hi:"हैदराबाद",en:"Hyderabad"},"తెలంగాణ":{hi:"तेलंगाना",en:"Telangana"},"వైరల్":{hi:"वायरल",en:"Viral"},"క్రైమ్":{hi:"क्राइम",en:"Crime"},"రాజకీయాలు":{hi:"राजनीति",en:"Politics"},"వినోదం":{hi:"मनोरंजन",en:"Entertainment"},
+  "ముఖ్యాంశాలు":{hi:"मुख्य खबरें",en:"Top Stories"},"బ్రేకింగ్":{hi:"ब्रेकिंग",en:"BREAKING"},"తాజా వార్తలు":{hi:"ताज़ा खबरें",en:"Latest News"},"వార్తలు":{hi:"समाचार",en:"News"},"హోమ్":{hi:"होम",en:"Home"},
+  "షేర్ చేయండి":{hi:"शेयर करें",en:"Share"},"లింక్ కాపీ":{hi:"लिंक कॉपी",en:"Copy link"},"సంబంధిత వార్తలు":{hi:"संबंधित खबरें",en:"Related News"},"వీడియో చూడండి":{hi:"वीडियो देखें",en:"Watch video"},
+  "HT9 డెస్క్":{hi:"HT9 डेस्क",en:"HT9 Desk"},"సవరణ":{hi:"सुधार",en:"Correction"},"అధికారి":{hi:"अधिकारी",en:"Official"},"ఈ వార్త ఎలా ఉంది?":{hi:"यह खबर कैसी लगी?",en:"How was this story?"},
+  "ఆసక్తికరం":{hi:"दिलचस्प",en:"Interesting"},"షాకింగ్":{hi:"चौंकाने वाला",en:"Shocking"},"బాధాకరం":{hi:"दुखद",en:"Sad"},"పూర్తి వివరాలు HT9 లో చదవండి.":{hi:"पूरी जानकारी HT9 पर पढ़ें।",en:"Read full details on HT9."}
+};
+const L = s => (UI[s]&&UI[s][LANG])||s;
+CATS.forEach(c=>["hi","en"].forEach(l=>{ STYLE[UI[c][l]]=STYLE[c]; }));
+const SEEDTR = {
+  1:{hi:{t:"हैदराबाद में भारी बारिश: निचले इलाके जलमग्न, शहर में ट्रैफिक जाम",d:"पिछले दो घंटों से हो रही बारिश के कारण शहर की कई कॉलोनियों की सड़कों पर पानी भर गया है। अधिकारियों ने सतर्क रहने की सलाह दी है।"},en:{t:"Heavy rain in Hyderabad: low-lying areas flooded, traffic gridlocked across the city",d:"Rain over the past two hours has waterlogged roads in several colonies. Officials have urged residents to stay alert."}},
+  2:{hi:{t:"रायथु भरोसा राशि जारी: राज्यभर के लाखों किसानों को लाभ"},en:{t:"Rythu Bharosa funds released: lakhs of farmers across the state benefit"}},
+  3:{hi:{t:"विधानसभा सत्र नवंबर में: सरकार ने अहम विधेयक तैयार किए"},en:{t:"Assembly session in November: government readies key bills"}},
+  4:{hi:{t:"साइबर ठगी गिरोह गिरफ्तार: ₹5 करोड़ जब्त"},en:{t:"Cyber fraud gang arrested: ₹5 crore seized"}},
+  5:{hi:{t:"सोशल मीडिया पर वायरल: चारमीनार के पास युवक का डांस वीडियो"},en:{t:"Viral on social media: young man's dance video near Charminar"}},
+  6:{hi:{t:"टॉलीवुड में नई फिल्म की घोषणा: फर्स्ट लुक जारी"},en:{t:"New Tollywood film announced: first look released"}},
+  7:{hi:{t:"मेट्रो दूसरे चरण का काम तेज: नए रूटों को मंजूरी"},en:{t:"Metro Phase 2 works speed up: new routes approved"}},
+  8:{hi:{t:"इंटर परीक्षाओं का शेड्यूल जारी: मार्च में शुरू"},en:{t:"Inter exam schedule released: exams begin in March"}},
+  9:{hi:{t:"राष्ट्रीय राजमार्ग पर सड़क हादसा: तीन घायल"},en:{t:"Road accident on national highway: three injured"}},
+  10:{hi:{t:"इस सप्ताह OTT पर आने वाली फिल्में और वेब सीरीज़"},en:{t:"Movies and web series releasing on OTT this week"}},
+  11:{hi:{t:"स्थानीय निकाय चुनावों पर दलों की रणनीति: जमीनी स्तर पर हलचल"},en:{t:"Parties' strategies for local body polls: activity heats up on the ground"}},
+  12:{hi:{t:"हैदराबादी बिरयानी का रिकॉर्ड: एक दिन में एक लाख ऑर्डर"},en:{t:"Hyderabadi biryani record: one lakh orders in a single day"}}
+};
+function loc(a){ a=a.filter(n=>n.st!=="draft").slice().sort((x,y)=>(y.hero?1:0)-(x.hero?1:0)); return a.map(n=>{
+  const tr = (n.tr&&n.tr[LANG]&&n.tr[LANG].t) ? n.tr[LANG] : ((SEEDTR[n.id]&&SEEDTR[n.id][LANG])||{});
+  let tm = n.time; const m = /^(\d+) (నిమిషాల|గంటల)/.exec(n.time||"");
+  if(LANG!=="te"){ if(m) tm = LANG==="hi" ? m[1]+" "+(m[2]==="గంటల"?"घंटे":"मिनट")+" पहले" : m[1]+(m[2]==="గంటల"?" hours":" min")+" ago"; else if(n.time==="ఇప్పుడే") tm = LANG==="hi"?"अभी":"Just now"; }
+  return {...n, ck:n.cat, cat:(UI[n.cat]&&UI[n.cat][LANG])||n.cat, t0:n.t, d0:n.d, t:tr.t||n.t, d:tr.d||n.d, tl:LANG!=="te"&&!tr.t, time:tm};
+}); }
+const jget = (k,d) => { try{ return JSON.parse(localStorage.getItem(k))||d; }catch(e){ return d; } };
+const jset = (k,v) => { try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} };
+const track = (id,fn) => { const s=jget("ht9_stats_v1",{}); s[id]=s[id]||{v:0,rs:0,rc:0,rx:{}}; fn(s[id]); jset("ht9_stats_v1",s); };
+let RAW = loadNews(), LANG = (()=>{ try{ return localStorage.getItem("ht9_lang")||"te"; }catch(e){ return "te"; } })(), NEWS = [];
+NEWS = loc(RAW);
+
+function Thumb({cat,img,className=""}){
+  const [bad,setBad] = useState(false);
+  return (
+    <div className={`bg-gradient-to-br ${STYLE[cat][0]} flex items-center justify-center overflow-hidden ${className}`}>
+      {img && !bad
+        ? <img src={img} alt="" loading="lazy" onError={()=>setBad(true)} className="w-full h-full object-cover"/>
+        : <span className="opacity-90 select-none" style={{fontSize:"clamp(2rem,6vw,4rem)"}}>{STYLE[cat][1]}</span>}
+    </div>
+  );
+}
+const Tag = ({children}) => (
+  <span className="inline-block bg-red-600 text-white text-[11px] font-semibold px-2 py-0.5 rounded">{children}</span>
+);
+
+function Ticker(){
+  const br = NEWS.filter(n=>n.brk); const items = br.length ? br : NEWS.slice(0,8);
+  const row = items.concat(items);
+  return (
+    <div className="bg-red-700 text-white flex items-stretch overflow-hidden text-sm">
+      <div className="bg-black px-3 sm:px-4 flex items-center gap-2 font-bold shrink-0 z-10">
+        <span className="w-2 h-2 rounded-full bg-red-500 live"></span>{L("బ్రేకింగ్")}
+      </div>
+      <div className="overflow-hidden flex-1">
+        <div className="ticker flex whitespace-nowrap w-max py-2">
+          {row.map((n,i)=>(<span key={i} className="px-6">{n.t}<span className="pl-6 opacity-60">●</span></span>))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Header({active,setActive,tools}){
+  return (
+    <header className="sticky top-0 z-30 bg-white/90 dark:bg-neutral-950/90 backdrop-blur border-b border-neutral-200 dark:border-neutral-800">
+      <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
+        <a href="#" onClick={e=>{e.preventDefault();setActive(null)}} className="flex items-center gap-3">
+          <div className="bg-red-600 text-white font-black text-2xl tracking-tight px-3 py-1 rounded-lg" style={{fontFamily:"Inter,sans-serif"}}>HT9</div>
+          <div className="leading-tight hidden sm:block">
+            <div className="font-extrabold text-lg">హైదరాబాద్ టైమ్స్ 9</div>
+            <div className="text-xs text-neutral-500" style={{fontFamily:"Inter,sans-serif"}}>Hyderabad Times 9</div>
+          </div>
+        </a>
+        <div className="text-xs text-neutral-500 hidden md:block">బుధవారం, 21 అక్టోబర్ 2026</div>
+        {tools}
+      </div>
+      <nav className="border-t border-neutral-200 dark:border-neutral-800">
+        <div className="nav max-w-6xl mx-auto px-2 flex overflow-x-auto">
+          <button onClick={()=>setActive(null)} className={`px-4 py-2.5 text-sm font-semibold whitespace-nowrap border-b-2 ${active===null?"border-red-600 text-red-600":"border-transparent hover:text-red-600"}`}>{L("ముఖ్యాంశాలు")}</button>
+          {CATS.map(c=>(
+            <button key={c} onClick={()=>setActive(c)} className={`px-4 py-2.5 text-sm font-semibold whitespace-nowrap border-b-2 ${active===c?"border-red-600 text-red-600":"border-transparent hover:text-red-600"}`}>{L(c)}</button>
+          ))}
+        </div>
+      </nav>
+    </header>
+  );
+}
+
+function Hero(){
+  const [big,...small] = NEWS.slice(0,5);
+  if(!big) return <p className="text-center py-20 text-neutral-500">ఇంకా వార్తలు లేవు.</p>;
+  return (
+    <section className="grid lg:grid-cols-5 gap-4">
+      <article onClick={()=>goto(big.id)} className="lg:col-span-3 group cursor-pointer rounded-2xl overflow-hidden relative">
+        <Thumb cat={big.cat} img={big.img} className="h-72 sm:h-96 lg:h-full lg:min-h-[420px] group-hover:scale-[1.02] transition-transform duration-500"/>
+        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent"></div>
+        <div className="absolute bottom-0 p-5 sm:p-7 text-white">
+          <Tag>{big.cat}</Tag>
+          <h1 className="mt-3 text-xl sm:text-3xl font-extrabold leading-snug">{big.t}</h1>
+          <p className="mt-2 text-sm text-white/85 hidden sm:block line-clamp-2">{big.d}</p>
+          <div className="mt-2 text-xs text-white/70">{big.time}</div>
+        </div>
+      </article>
+      <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
+        {small.map(n=>(
+          <article key={n.id} onClick={()=>goto(n.id)} className="group cursor-pointer flex gap-3 rounded-xl border border-neutral-200 dark:border-neutral-800 p-2 hover:shadow-md hover:border-red-300 dark:hover:border-red-800 transition">
+            <Thumb cat={n.cat} img={n.img} className="w-24 h-24 shrink-0 rounded-lg"/>
+            <div className="min-w-0 flex flex-col justify-between py-0.5">
+              <div>
+                <span className="text-[11px] font-bold text-red-600">{n.cat}</span>
+                <h3 className="font-semibold text-sm leading-snug line-clamp-3 group-hover:text-red-600">{n.t}</h3>
+              </div>
+              <div className="text-[11px] text-neutral-500">{n.time}</div>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Latest({active}){
+  const list = active ? NEWS.filter(n=>n.ck===active) : NEWS.slice(5);
+  return (
+    <section className="mt-10">
+      <div className="flex items-center gap-3 mb-4">
+        <div className="w-1.5 h-6 bg-red-600 rounded"></div>
+        <h2 className="text-xl font-extrabold">{active ? L(active)+" "+L("వార్తలు") : L("తాజా వార్తలు")}</h2>
+      </div>
+      <div className="grid sm:grid-cols-2 gap-5">
+        {list.map(n=>(
+          <article key={n.id} onClick={()=>goto(n.id)} className="group cursor-pointer">
+            <Thumb cat={n.cat} img={n.img} className="h-40 rounded-xl overflow-hidden group-hover:brightness-110 transition"/>
+            <div className="mt-2"><span className="text-xs font-bold text-red-600">{n.cat}</span></div>
+            <h3 className="font-semibold leading-snug group-hover:text-red-600">{n.t}</h3>
+            <div className="mt-1 text-xs text-neutral-500">{n.time}</div>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+const BODY = [
+  "హైదరాబాద్: ఈ ఘటనపై అధికారులు తక్షణమే స్పందించి చర్యలు చేపట్టారు. సంబంధిత శాఖల సిబ్బంది క్షేత్రస్థాయిలో పరిస్థితిని సమీక్షిస్తున్నారని అధికారులు తెలిపారు.",
+  "స్థానికుల కథనం ప్రకారం, గత కొన్ని రోజులుగా ఈ అంశం చర్చనీయాంశంగా మారింది. దీనిపై ప్రజల నుంచి విస్తృత స్పందన వస్తోంది. సోషల్ మీడియాలో కూడా ఈ వార్త వేగంగా వ్యాపిస్తోంది.",
+  "ప్రజల భద్రత, సౌకర్యమే మా మొదటి ప్రాధాన్యం. అవసరమైన అన్ని చర్యలు తీసుకుంటాం.",
+  "పూర్తి వివరాలు ఇంకా తెలియాల్సి ఉందని, ఈ విషయంలో తదుపరి అప్‌డేట్‌లను HT9 ఎప్పటికప్పుడు అందిస్తుందని అధికారులు పేర్కొన్నారు."
+];
+const BODYS = {te:BODY,
+  hi:["हैदराबाद: इस घटना पर अधिकारियों ने तुरंत कार्रवाई शुरू की। संबंधित विभागों के कर्मचारी मौके पर स्थिति की समीक्षा कर रहे हैं, अधिकारियों ने बताया।","स्थानीय लोगों के अनुसार, पिछले कुछ दिनों से यह मुद्दा चर्चा का विषय बना हुआ है। इस पर जनता से व्यापक प्रतिक्रिया मिल रही है और सोशल मीडिया पर भी यह खबर तेज़ी से फैल रही है।","जनता की सुरक्षा और सुविधा हमारी पहली प्राथमिकता है। ज़रूरी सभी कदम उठाए जाएंगे।","पूरी जानकारी आना बाकी है। इस मामले में आगे की अपडेट HT9 समय-समय पर देता रहेगा, अधिकारियों ने कहा।"],
+  en:["Hyderabad: Officials responded immediately and began taking action on the incident. Staff from the departments concerned are reviewing the situation on the ground, officials said.","According to locals, the issue has been a talking point for the past few days. Public response has been widespread, and the news is spreading fast on social media too.","Public safety and convenience are our top priority. We will take all necessary steps.","Full details are awaited. HT9 will keep providing further updates on the matter, officials said."]};
+const descOf = n => n.d || (n.t + " — " + L("పూర్తి వివరాలు HT9 లో చదవండి."));
+const setMeta = (k,v,attr="name") => { let e=document.head.querySelector(`meta[${attr}="${k}"]`); if(!e){e=document.createElement("meta");e.setAttribute(attr,k);document.head.appendChild(e)} e.setAttribute("content",v); };
+const goto = id => { try { location.hash = id ? "news-"+id : ""; } catch(e){} };
+const routeId = () => { const m=/^#news-(\d+)$/.exec(location.hash); return m?+m[1]:null; };
+
+function Video({id,title}){
+  const [on,setOn] = useState(false);
+  return (
+    <figure className="mt-6">
+      <div className="relative aspect-video rounded-xl overflow-hidden bg-black">
+        {on ? <iframe className="absolute inset-0 w-full h-full" src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1`} title={title} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen loading="lazy"/>
+        : <button onClick={()=>setOn(true)} aria-label="వీడియో ప్లే చేయండి" className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-white bg-gradient-to-br from-neutral-900 to-red-900">
+            <span className="w-16 h-16 rounded-full bg-red-600 flex items-center justify-center text-2xl pl-1">▶</span>
+            <span className="text-sm font-semibold">{L("వీడియో చూడండి")}</span>
+          </button>}
+      </div>
+      <figcaption className="mt-2 text-xs text-neutral-500">వీడియో · <a className="underline" href={`https://www.youtube.com/watch?v=${id}`} target="_blank" rel="noopener">YouTube లో తెరవండి</a></figcaption>
+    </figure>
+  );
+}
+
+function Article({n}){
+  const BODY = BODYS[LANG];
+  React.useEffect(()=>{ track(n.id,s=>{ s.v++; }); },[]);
+  const [saved,setSaved] = useState(()=>jget("ht9_saved_v1",[]).includes(n.id));
+  const toggleSave = () => { let a=jget("ht9_saved_v1",[]); a=a.includes(n.id)?a.filter(x=>x!==n.id):[...a,n.id]; jset("ht9_saved_v1",a); setSaved(!saved); };
+  const [msg,setMsg] = useState("");
+  const url = location.href, enc = encodeURIComponent;
+  const copy = async m => { try { await navigator.clipboard.writeText(url); setMsg(m); } catch(e){ setMsg("లింక్: "+url); } setTimeout(()=>setMsg(""),3500); };
+  const related = NEWS.filter(x=>x.id!==n.id).sort((a,b)=>(b.ck===n.ck)-(a.ck===n.ck)).slice(0,4);
+  const btn = "flex-1 sm:flex-none text-center text-white text-sm font-semibold px-4 py-2.5 rounded-lg hover:opacity-90";
+  return (
+    <div className="max-w-3xl mx-auto">
+      <nav aria-label="breadcrumb" className="text-xs text-neutral-500 flex flex-wrap gap-1 items-center">
+        <a href="#" className="hover:text-red-600">{L("హోమ్")}</a><span>›</span>
+        <span>{n.cat}</span>
+      </nav>
+      <article itemScope itemType="https://schema.org/NewsArticle" className="mt-3">
+        <Tag>{n.cat}</Tag>
+        <h1 itemProp="headline" className="mt-3 text-2xl sm:text-4xl font-extrabold leading-snug sm:leading-tight">{n.t}</h1>
+        {!n.custom && <p className="mt-3 text-base sm:text-lg text-neutral-600 dark:text-neutral-400 leading-relaxed">{descOf(n)}</p>}
+        <div className="mt-4 flex items-center gap-3 text-xs text-neutral-500 border-y border-neutral-200 dark:border-neutral-800 py-3">
+          <div className="w-8 h-8 rounded-full bg-red-600 text-white font-black flex items-center justify-center text-[11px]" style={{fontFamily:"Inter,sans-serif"}}>HT9</div>
+          <div><div className="font-semibold text-neutral-800 dark:text-neutral-200">{L("HT9 డెస్క్")}</div>
+            <time dateTime="2026-10-21T09:30:00+05:30">{new Date("2026-10-21T09:30:00+05:30").toLocaleDateString(LANG==="te"?"te-IN":LANG==="hi"?"hi-IN":"en-IN",{dateStyle:"long"})}</time> · {n.time}</div>
+        </div>
+        <figure className="mt-5">
+          <Thumb cat={n.cat} img={n.img} className="aspect-video rounded-xl"/>
+          <figcaption className="mt-2 text-xs text-neutral-500">ప్రతీకాత్మక చిత్రం · {n.cat}</figcaption>
+        </figure>
+
+        <div className="mt-5">
+          {n.tl && <a target="_blank" rel="noopener" href={`https://translate.google.com/?sl=te&tl=${LANG}&text=${enc(n.t0+"\n\n"+(n.d0||""))}&op=translate`} className="mb-3 block text-xs bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 rounded-lg px-3 py-2 underline">🌐 {LANG==="hi"?"यह खबर अभी अनुवादित नहीं है — Google Translate में खोलें":"Not translated yet — open in Google Translate"}</a>}
+          <div className="text-xs font-semibold mb-2 text-neutral-500">{L("షేర్ చేయండి")}</div>
+          <div className="flex flex-wrap gap-2">
+            <a className={btn+" bg-green-600"} target="_blank" rel="noopener" href={`https://wa.me/?text=${enc(n.t+" "+url)}`}>WhatsApp</a>
+            <a className={btn+" bg-blue-600"} target="_blank" rel="noopener" href={`https://www.facebook.com/sharer/sharer.php?u=${enc(url)}`}>Facebook</a>
+            <a className={btn+" bg-gradient-to-r from-purple-600 via-pink-600 to-orange-500"} target="_blank" rel="noopener" href="https://www.instagram.com/" onClick={()=>copy("లింక్ కాపీ అయింది — Instagram లో పేస్ట్ చేయండి")}>Instagram</a>
+            <button className={btn+" bg-neutral-700"} onClick={()=>copy("లింక్ కాపీ అయింది")}>{L("లింక్ కాపీ")}</button>
+            <button className={btn+" bg-amber-600"} onClick={toggleSave}>{saved?"🔖 "+X("సేవ్ చేశారు","सहेजा गया","Saved"):"🔖 "+X("సేవ్ చేయి","सहेजें","Save")}</button>
+          </div>
+          <div role="status" className="mt-2 text-xs text-green-700 dark:text-green-400 min-h-[1rem]">{msg}</div>
+        </div>
+
+        {n.v && <Video id={n.v} title={n.t}/>}
+
+        <div itemProp="articleBody" className="mt-6 space-y-5 text-[17px] leading-8">
+          {n.custom ? (n.d||"").split("\n").filter(Boolean).map((p,i)=><p key={i}>{p}</p>) : <>
+          <p>{BODY[0]}</p>
+          <p>{BODY[1]}</p>
+          <blockquote className="border-l-4 border-red-600 pl-4 py-1 text-lg font-semibold italic text-neutral-700 dark:text-neutral-300">“{BODY[2]}”<footer className="text-xs not-italic font-normal text-neutral-500 mt-1">— {L("అధికారి")}</footer></blockquote>
+          <p>{BODY[3]}</p></>}
+          {(n.corrections||[]).length>0 && <div className="border-l-4 border-amber-500 bg-amber-50 dark:bg-amber-950/40 p-3 text-sm space-y-1">{n.corrections.map((c,i)=><div key={i}><b>✏️ {L("సవరణ")} · {new Date(c.at).toLocaleDateString()}:</b> {c.note}</div>)}</div>}
+          {(n.tags||[]).length>0 && <div className="flex flex-wrap gap-2 pt-2">{n.tags.map(t=><span key={t} className="text-xs bg-neutral-100 dark:bg-neutral-800 px-2.5 py-1 rounded-full">#{t}</span>)}</div>}
+        </div>
+      </article>
+
+      <Feedback id={n.id}/>
+      <Comments id={n.id}/>
+      <div className="mt-8"><Ad/></div>
+      <section className="mt-12" aria-labelledby="rel">
+        <div className="flex items-center gap-3 mb-4"><div className="w-1.5 h-6 bg-red-600 rounded"></div><h2 id="rel" className="text-xl font-extrabold">{L("సంబంధిత వార్తలు")}</h2></div>
+        <div className="grid grid-cols-2 gap-4">
+          {related.map(r=>(
+            <article key={r.id} onClick={()=>goto(r.id)} className="group cursor-pointer">
+              <Thumb cat={r.cat} img={r.img} className="h-28 sm:h-36 rounded-xl"/>
+              <div className="mt-2 text-xs font-bold text-red-600">{r.cat}</div>
+              <h3 className="text-sm sm:text-base font-semibold leading-snug group-hover:text-red-600">{r.t}</h3>
+              <div className="mt-1 text-xs text-neutral-500">{r.time}</div>
+            </article>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+const X = (te,hi,en) => LANG==="hi"?hi:LANG==="en"?en:te;
+const SOCIAL = {ig:"https://www.instagram.com/hyderabad_times9/",yt:"https://www.youtube.com/",wa:"https://www.whatsapp.com/channel/"};
+const PGS = ["about","contact","privacy","terms","tip","saved"];
+const pgOf = () => { const h=location.hash.slice(1); return PGS.includes(h)?h:null; };
+const addInbox = (k,item) => { const o=jget("ht9_inbox_v1",{}); (o[k]=o[k]||[]).unshift({...item,at:new Date().toISOString()}); jset("ht9_inbox_v1",o); };
+const card = "border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4";
+const fld = "w-full mt-1 border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500";
+const PAGES = {
+  about:[["మా గురించి","हमारे बारे में","About Us"],["హైదరాబాద్ టైమ్స్ 9 (HT9) హైదరాబాద్, తెలంగాణ వార్తలను వేగంగా, నిజాయితీగా అందించే తెలుగు డిజిటల్ న్యూస్ ప్లాట్‌ఫామ్.","మా లక్ష్యం ధృవీకరించిన వార్తలు, స్పష్టమైన కథనాలు అందించడం. తెలుగుతో పాటు హిందీ, ఇంగ్లీష్‌లో కూడా వార్తలు లభిస్తాయి.","తప్పులు గమనిస్తే వెంటనే సవరించి, ఆర్టికల్‌లో సవరణ నోట్ ప్రచురిస్తాం."]],
+  contact:[["సంప్రదించండి","संपर्क करें","Contact Us"],["వార్తలు, ప్రకటనలు, సలహాల కోసం మమ్మల్ని సంప్రదించండి."]],
+  privacy:[["ప్రైవసీ పాలసీ","गोपनीयता नीति","Privacy Policy"],["మీరు ఇచ్చే పేరు, ఈమెయిల్ వంటి వివరాలను న్యూస్‌లెటర్, వార్త టిప్స్ కోసం మాత్రమే ఉపయోగిస్తాం.","మీ అనుమతి లేకుండా వివరాలను మూడవ పక్షాలకు అమ్మం.","సైట్ మెరుగుదల కోసం అనలిటిక్స్, కుకీలు ఉపయోగించవచ్చు."]],
+  terms:[["నిబంధనలు","नियम और शर्तें","Terms of Use"],["HT9 లోని కంటెంట్ కాపీరైట్ పరిధిలో ఉంటుంది; అనుమతి లేకుండా పునఃప్రచురణ చేయరాదు.","కామెంట్లలో దూషణలు, తప్పుడు సమాచారం నిషేధం; అలాంటివి తొలగించే హక్కు మాకుంది."]]
+};
+const Ad = () => <div className="border border-dashed border-neutral-300 dark:border-neutral-700 rounded-xl text-center text-xs text-neutral-400 py-6">{X("ప్రకటన స్థలం","विज्ञापन स्थान","Ad space")}</div>;
+const Widgets = () => (
+  <div className={card}><div className="font-bold text-sm mb-2">📍 {X("హైదరాబాద్ నేడు","आज हैदराबाद","Hyderabad Today")} <span className="text-[10px] font-normal text-neutral-400">demo</span></div>
+    <div className="grid grid-cols-3 gap-2 text-center text-xs">{[["⛅","28°C",X("వాతావరణం","मौसम","Weather")],["🥇","₹7,350/g",X("బంగారం","सोना","Gold")],["⛽","₹107.4/L",X("పెట్రోల్","पेट्रोल","Petrol")]].map(([e,v,l])=><div key={l} className="bg-neutral-100 dark:bg-neutral-800 rounded-lg py-2"><div className="text-lg">{e}</div><div className="font-bold">{v}</div><div className="text-neutral-500">{l}</div></div>)}</div></div>
+);
+function Trending(){
+  const s = jget("ht9_stats_v1",{});
+  const list = NEWS.slice().sort((a,b)=>((s[b.id]&&s[b.id].v)||0)-((s[a.id]&&s[a.id].v)||0)).slice(0,5);
+  return (
+    <div className={card}><div className="font-bold mb-3">🔥 {X("ఎక్కువ చదివినవి","ट्रेंडिंग","Trending")}</div>
+      <ol className="space-y-3">{list.map((n,i)=><li key={n.id} onClick={()=>goto(n.id)} className="flex gap-3 cursor-pointer group"><span className="text-2xl font-black text-red-600/80 w-6 shrink-0" style={{fontFamily:"Inter,sans-serif"}}>{i+1}</span><span className="text-sm font-semibold leading-snug group-hover:text-red-600 line-clamp-3">{n.t}</span></li>)}</ol></div>
+  );
+}
+function Follow(){
+  const [em,setEm] = useState(""), [ok,setOk] = useState(false);
+  const b = "block text-center text-white text-sm font-semibold py-2 rounded-lg hover:opacity-90";
+  return (
+    <div className={card}>
+      <div className="font-bold mb-3">{X("మమ్మల్ని ఫాలో అవ్వండి","हमें फॉलो करें","Follow us")}</div>
+      <div className="space-y-2">
+        <a className={b+" bg-gradient-to-r from-purple-600 via-pink-600 to-orange-500"} href={SOCIAL.ig} target="_blank" rel="noopener">Instagram @hyderabad_times9</a>
+        <a className={b+" bg-green-600"} href={SOCIAL.wa} target="_blank" rel="noopener">WhatsApp Channel</a>
+        <a className={b+" bg-red-600"} href={SOCIAL.yt} target="_blank" rel="noopener">YouTube</a>
+      </div>
+      <div className="mt-4 font-bold text-sm">✉️ {X("న్యూస్‌లెటర్","न्यूज़लेटर","Newsletter")}</div>
+      <div className="mt-1 flex gap-2"><input value={em} onChange={e=>{setEm(e.target.value);setOk(false);}} placeholder="email@example.com" className={fld}/><button onClick={()=>{ if(/\S+@\S+\.\S+/.test(em)){ addInbox("subs",{e:em.trim()}); setEm(""); setOk(true); } }} className="shrink-0 bg-red-600 text-white text-sm font-semibold px-3 rounded-lg mt-1">OK</button></div>
+      {ok && <div className="mt-1 text-xs text-green-700 dark:text-green-400">✔ {X("సబ్‌స్క్రైబ్ అయ్యారు","सब्सक्राइब हो गए","Subscribed")}</div>}
+    </div>
+  );
+}
+const Sidebar = () => <aside className="space-y-5 mt-10"><Trending/><Widgets/><Follow/><Ad/></aside>;
+function VideoRow(){
+  const vs = NEWS.filter(n=>n.v);
+  return (
+    <section className="mt-10">
+      <div className="flex items-center justify-between mb-3"><div className="flex items-center gap-3"><div className="w-1.5 h-6 bg-red-600 rounded"></div><h2 className="text-xl font-extrabold">🎬 {X("వీడియోలు & రీల్స్","वीडियो और रील्स","Videos & Reels")}</h2></div><a href={SOCIAL.ig} target="_blank" rel="noopener" className="text-xs font-semibold text-red-600 underline">Instagram →</a></div>
+      <div className="nav flex gap-3 overflow-x-auto pb-2">
+        {vs.map(n=>(
+          <div key={n.id} onClick={()=>goto(n.id)} className="w-44 shrink-0 cursor-pointer group">
+            <div className="relative"><Thumb cat={n.cat} img={n.img} className="h-60 rounded-xl"/><span className="absolute inset-0 flex items-center justify-center"><span className="w-12 h-12 rounded-full bg-red-600 text-white flex items-center justify-center pl-1">▶</span></span></div>
+            <div className="mt-2 text-sm font-semibold leading-snug line-clamp-2 group-hover:text-red-600">{n.t}</div>
+          </div>
+        ))}
+        <a href={SOCIAL.ig} target="_blank" rel="noopener" className="w-44 h-60 shrink-0 rounded-xl bg-gradient-to-br from-purple-600 via-pink-600 to-orange-500 text-white flex flex-col items-center justify-center text-center p-3 text-sm font-bold gap-1"><span className="text-3xl">📸</span>@hyderabad_times9<span className="font-normal text-xs">{X("మరిన్ని రీల్స్","और रील्स","More reels")}</span></a>
+      </div>
+    </section>
+  );
+}
+function Comments({id}){
+  const [list,setList] = useState(()=>jget("ht9_cm_v1",{})[id]||[]);
+  const [nm,setNm] = useState(""), [tx,setTx] = useState("");
+  const add = () => { if(!tx.trim()) return; const o=jget("ht9_cm_v1",{}); const c={n:nm.trim()||X("అతిథి","अतिथि","Guest"),t:tx.trim(),at:new Date().toISOString()}; o[id]=[c,...(o[id]||[])]; jset("ht9_cm_v1",o); setList(o[id]); setTx(""); };
+  return (
+    <section className="mt-8">
+      <h2 className="font-bold text-lg">💬 {X("కామెంట్స్","टिप्पणियाँ","Comments")} ({list.length})</h2>
+      <div className="mt-3 grid gap-2"><input value={nm} onChange={e=>setNm(e.target.value)} placeholder={X("మీ పేరు","आपका नाम","Your name")} className={fld}/><textarea rows="3" value={tx} onChange={e=>setTx(e.target.value)} placeholder={X("మీ అభిప్రాయం రాయండి...","अपनी राय लिखें...","Write your comment...")} className={fld}/><button onClick={add} className="justify-self-start bg-red-600 text-white text-sm font-semibold px-4 py-2 rounded-lg">{X("పోస్ట్ చేయి","पोस्ट करें","Post")}</button></div>
+      <div className="mt-4 space-y-3">{list.map((c,i)=><div key={i} className="text-sm border-t border-neutral-200 dark:border-neutral-800 pt-3"><b>{c.n}</b> <span className="text-xs text-neutral-500">{new Date(c.at).toLocaleDateString()}</span><div className="mt-0.5">{c.t}</div></div>)}</div>
+    </section>
+  );
+}
+function SearchPanel({q,setQ}){
+  const k = q.trim().toLowerCase();
+  const res = k ? NEWS.filter(n=>(n.t+" "+(n.d||"")+" "+n.cat+" "+(n.tags||[]).join(" ")).toLowerCase().includes(k)) : [];
+  return (
+    <div className="fixed inset-0 z-50 bg-black/60 flex items-start justify-center p-4" onClick={()=>setQ(null)}>
+      <div className="w-full max-w-xl bg-white dark:bg-neutral-900 rounded-2xl p-4 mt-8 max-h-[80vh] overflow-auto" onClick={e=>e.stopPropagation()}>
+        <div className="flex gap-2 items-center"><input autoFocus value={q} onChange={e=>setQ(e.target.value)} onKeyDown={e=>e.key==="Escape"&&setQ(null)} placeholder={X("వార్తల్లో వెతకండి...","खबरों में खोजें...","Search news...")} className={fld}/><button aria-label="Close" onClick={()=>setQ(null)} className="mt-1 px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700">✕</button></div>
+        <div className="mt-3 space-y-2">
+          {res.map(n=><div key={n.id} onClick={()=>{goto(n.id);setQ(null);}} className="flex gap-3 cursor-pointer group p-1 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800"><Thumb cat={n.cat} img={n.img} className="w-14 h-14 shrink-0 rounded-lg"/><div><span className="text-[11px] font-bold text-red-600">{n.cat}</span><div className="text-sm font-semibold leading-snug line-clamp-2">{n.t}</div></div></div>)}
+          {k && !res.length && <div className="text-sm text-neutral-500 py-4 text-center">{X("ఫలితాలు లేవు","कोई परिणाम नहीं","No results")}</div>}
+        </div>
+      </div>
+    </div>
+  );
+}
+function Saved(){
+  const ids = jget("ht9_saved_v1",[]), list = NEWS.filter(n=>ids.includes(n.id));
+  return (
+    <div className="max-w-3xl mx-auto"><h1 className="text-2xl font-extrabold">🔖 {X("సేవ్ చేసిన వార్తలు","सहेजी गई खबरें","Saved News")}</h1>
+      {list.length ? <div className="mt-5 space-y-3">{list.map(n=><div key={n.id} onClick={()=>goto(n.id)} className="flex gap-3 cursor-pointer group border border-neutral-200 dark:border-neutral-800 rounded-xl p-2"><Thumb cat={n.cat} img={n.img} className="w-20 h-20 shrink-0 rounded-lg"/><div><span className="text-[11px] font-bold text-red-600">{n.cat}</span><h3 className="font-semibold leading-snug group-hover:text-red-600">{n.t}</h3></div></div>)}</div>
+      : <p className="mt-5 text-neutral-500">{X("ఇంకా ఏమీ సేవ్ చేయలేదు.","अभी कुछ सहेजा नहीं गया।","Nothing saved yet.")}</p>}</div>
+  );
+}
+function Tip(){
+  const [f,setF] = useState({n:"",c:"",m:"",l:""}), [ok,setOk] = useState(false);
+  const s = k => e => { setF(p=>({...p,[k]:e.target.value})); setOk(false); };
+  return (
+    <div className="max-w-xl mx-auto"><h1 className="text-2xl font-extrabold">📨 {X("వార్త పంపండి","खबर भेजें","Send a News Tip")}</h1>
+      <p className="mt-2 text-sm text-neutral-500">{X("మీ ప్రాంతంలో జరిగిన సంఘటనను మాకు తెలియజేయండి.","अपने इलाके की घटना हमें बताएं।","Tell us about what's happening in your area.")}</p>
+      <div className="mt-4 space-y-3">
+        <input className={fld} value={f.n} onChange={s("n")} placeholder={X("మీ పేరు","आपका नाम","Your name")}/>
+        <input className={fld} value={f.c} onChange={s("c")} placeholder={X("ఫోన్ / ఈమెయిల్","फोन / ईमेल","Phone / email")}/>
+        <textarea rows="5" className={fld} value={f.m} onChange={s("m")} placeholder={X("వార్త వివరాలు *","खबर का विवरण *","News details *")}/>
+        <input className={fld} value={f.l} onChange={s("l")} placeholder={X("ఫోటో/వీడియో లింక్ (ఐచ్ఛికం)","फोटो/वीडियो लिंक (वैकल्पिक)","Photo/video link (optional)")}/>
+        <button onClick={()=>{ if(!f.m.trim()) return; addInbox("tips",f); setF({n:"",c:"",m:"",l:""}); setOk(true); }} className="bg-red-600 text-white font-semibold px-5 py-2.5 rounded-lg">{X("పంపండి","भेजें","Submit")}</button>
+        {ok && <div className="text-sm text-green-700 dark:text-green-400">✔ {X("ధన్యవాదాలు! మీ వార్త అందింది.","धन्यवाद! आपकी खबर मिल गई।","Thank you! We received your tip.")}</div>}
+      </div>
+    </div>
+  );
+}
+function Page({k}){
+  if(k==="saved") return <Saved/>;
+  if(k==="tip") return <Tip/>;
+  const [t,b] = PAGES[k];
+  return (
+    <div className="max-w-3xl mx-auto"><h1 className="text-3xl font-extrabold">{X(...t)}</h1>
+      <div className="mt-5 space-y-4 leading-8 text-[17px]">
+        {b.map((p,i)=><p key={i}>{p}</p>)}
+        {k==="contact" && <div className="space-y-2 text-base"><div>✉️ contact@ht9.example</div><a className="block underline text-red-600" href={SOCIAL.ig} target="_blank" rel="noopener">Instagram @hyderabad_times9</a><a href="#tip" className="inline-block mt-2 bg-red-600 text-white px-4 py-2 rounded-lg">{X("వార్త పంపండి","खबर भेजें","Send a news tip")}</a></div>}
+        <p className="text-xs text-neutral-500">(Demo text — replace before launch)</p>
+      </div>
+    </div>
+  );
+}
+function Inbox(){
+  const [,rr] = useState(0);
+  const ib = jget("ht9_inbox_v1",{}), cm = jget("ht9_cm_v1",{});
+  const allc = Object.entries(cm).flatMap(([id,a])=>a.map((c,i)=>({id,i,c})));
+  const delC = (id,i) => { const o=jget("ht9_cm_v1",{}); o[id].splice(i,1); jset("ht9_cm_v1",o); rr(x=>x+1); };
+  const delI = (k,i) => { const o=jget("ht9_inbox_v1",{}); o[k].splice(i,1); jset("ht9_inbox_v1",o); rr(x=>x+1); };
+  const Row = ({children,onDel}) => <div className="flex justify-between gap-3 py-2 border-t border-neutral-200 dark:border-neutral-800 text-sm"><div className="min-w-0 break-words">{children}</div><button className="text-xs text-red-600 shrink-0" onClick={onDel}>తొలగించు</button></div>;
+  return (
+    <div className="mt-6 space-y-6">
+      <div className={card}><div className="font-bold mb-1">💬 కామెంట్స్ ({allc.length})</div>{allc.map(({id,i,c})=><Row key={id+"-"+i} onDel={()=>delC(id,i)}><b>{c.n}</b> <span className="text-xs text-neutral-500">· {(RAW.find(x=>String(x.id)===id)||{}).t||id}</span><div>{c.t}</div></Row>)}</div>
+      <div className={card}><div className="font-bold mb-1">📨 వార్త టిప్స్ ({(ib.tips||[]).length})</div>{(ib.tips||[]).map((t,i)=><Row key={i} onDel={()=>delI("tips",i)}><b>{t.n||"—"}</b> <span className="text-xs text-neutral-500">{t.c}</span><div>{t.m}</div>{t.l&&<div className="text-xs text-red-600">{t.l}</div>}</Row>)}</div>
+      <div className={card}><div className="font-bold mb-1">✉️ సబ్‌స్క్రైబర్లు ({(ib.subs||[]).length})</div>{(ib.subs||[]).map((s,i)=><Row key={i} onDel={()=>delI("subs",i)}>{s.e}</Row>)}</div>
+    </div>
+  );
+}
+
+function LangBar({lang,set}){
+  const o = [["te","తెలుగు"],["hi","हिन्दी"],["en","English"]];
+  return (
+    <div className="bg-neutral-900 text-white text-xs">
+      <div className="max-w-6xl mx-auto px-4 py-1.5 flex items-center justify-between gap-2">
+        <span className="opacity-70 hidden sm:inline">🌐 భాష · भाषा · Language</span>
+        <div className="flex gap-1 ml-auto">{o.map(([k,l])=><button key={k} onClick={()=>set(k)} className={`px-3 py-1 rounded-full font-semibold ${lang===k?"bg-red-600":"bg-white/10 hover:bg-white/20"}`}>{l}</button>)}</div>
+      </div>
+    </div>
+  );
+}
+
+function Feedback({id}){
+  const [mine,setMine] = useState(()=>jget("ht9_my_v1",{})[id]||{});
+  const st = jget("ht9_stats_v1",{})[id]||{rs:0,rc:0,rx:{}};
+  const save = m => { const a=jget("ht9_my_v1",{}); a[id]=m; jset("ht9_my_v1",a); setMine(m); };
+  const rate = r => { track(id,s=>{ if(mine.r){ s.rs-=mine.r; s.rc--; } s.rs+=r; s.rc++; }); save({...mine,r}); };
+  const react = k => { track(id,s=>{ s.rx=s.rx||{}; if(mine.x) s.rx[mine.x]=Math.max(0,(s.rx[mine.x]||1)-1); if(mine.x!==k) s.rx[k]=(s.rx[k]||0)+1; }); save({...mine,x:mine.x===k?null:k}); };
+  const RX = [["like","👍","ఆసక్తికరం"],["wow","😮","షాకింగ్"],["sad","😢","బాధాకరం"]];
+  return (
+    <section className="mt-8 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4">
+      <div className="font-bold text-sm">{L("ఈ వార్త ఎలా ఉంది?")}</div>
+      <div className="mt-2 flex items-center gap-1">{[1,2,3,4,5].map(i=><button key={i} onClick={()=>rate(i)} aria-label={i+" star"} className={`text-2xl ${i<=(mine.r||0)?"text-amber-500":"text-neutral-300 dark:text-neutral-700"}`}>★</button>)}<span className="ml-2 text-xs text-neutral-500">{st.rc?(st.rs/st.rc).toFixed(1)+" ("+st.rc+")":""}</span></div>
+      <div className="mt-3 flex flex-wrap gap-2">{RX.map(([k,e,l])=><button key={k} onClick={()=>react(k)} className={`px-3 py-1.5 rounded-full text-sm border ${mine.x===k?"bg-red-600 text-white border-red-600":"border-neutral-300 dark:border-neutral-700"}`}>{e} {L(l)} {(st.rx&&st.rx[k])?st.rx[k]:""}</button>)}</div>
+    </section>
+  );
+}
+
+function Stats(){
+  const [,rr] = useState(0);
+  const s = jget("ht9_stats_v1",{});
+  const rows = RAW.map(n=>{ const x=s[n.id]||{v:0,rs:0,rc:0,rx:{}}; return {n,v:x.v,rc:x.rc,avg:x.rc?x.rs/x.rc:0,rx:x.rx||{}}; }).sort((a,b)=>b.v-a.v);
+  const tv = rows.reduce((a,r)=>a+r.v,0), trc = rows.reduce((a,r)=>a+r.rc,0), ta = trc?rows.reduce((a,r)=>a+r.avg*r.rc,0)/trc:0;
+  const cats = CATS.map(c=>({c,v:rows.filter(r=>r.n.cat===c).reduce((a,r)=>a+r.v,0)})), maxc = Math.max(1,...cats.map(x=>x.v)), maxv = Math.max(1,...rows.map(r=>r.v));
+  const top = cats.slice().sort((a,b)=>b.v-a.v)[0];
+  const box = "border border-neutral-200 dark:border-neutral-800 rounded-xl p-3";
+  return (
+    <div className="mt-6 space-y-6">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">{[["👁️ మొత్తం వ్యూస్",tv],["⭐ రేటింగ్స్",trc],["సగటు రేటింగ్",ta?ta.toFixed(1)+" / 5":"–"],["🔥 టాప్ కేటగిరీ",top.v>0?top.c:"–"]].map(([l,v])=><div key={l} className={box}><div className="text-xs text-neutral-500">{l}</div><div className="text-xl font-extrabold mt-1">{v}</div></div>)}</div>
+      <div className={box+" space-y-2"}><div className="font-bold text-sm">కేటగిరీ వారీగా వ్యూస్ (పాఠకుల ఆసక్తి)</div>{cats.map(({c,v})=><div key={c} className="flex items-center gap-2 text-xs"><span className="w-24 shrink-0">{c}</span><div className="flex-1 h-2 rounded bg-neutral-200 dark:bg-neutral-800"><div className="h-2 rounded bg-red-600" style={{width:(v/maxc*100)+"%"}}></div></div><span className="w-8 text-right">{v}</span></div>)}</div>
+      <div className={box}><div className="font-bold text-sm mb-3">వార్తల వారీగా (ఎక్కువ చూసినవి ముందు)</div><div className="space-y-3">{rows.map(r=><div key={r.n.id} className="text-xs"><div className="font-semibold text-sm line-clamp-1">{r.n.t}</div><div className="flex items-center gap-2 mt-1"><div className="flex-1 h-2 rounded bg-neutral-200 dark:bg-neutral-800"><div className="h-2 rounded bg-red-600" style={{width:(r.v/maxv*100)+"%"}}></div></div><span>👁️ {r.v}</span><span>⭐ {r.rc?r.avg.toFixed(1)+" ("+r.rc+")":"–"}</span><span>👍{r.rx.like||0} 😮{r.rx.wow||0} 😢{r.rx.sad||0}</span></div></div>)}</div></div>
+      <div className="text-xs text-neutral-500">ℹ️ ఈ లెక్కలు ఈ బ్రౌజర్‌లో మాత్రమే సేవ్ అవుతాయి. అసలు పాఠకులందరి డేటా కోసం సర్వర్/డేటాబేస్ (Firebase, Supabase) కావాలి.</div>
+      <button className="text-xs px-3 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700" onClick={()=>{ jset("ht9_stats_v1",{}); jset("ht9_my_v1",{}); rr(x=>x+1); }}>అనలిటిక్స్ రీసెట్</button>
+    </div>
+  );
+}
+
+const EMPTY = {t:"",cat:CATS[0],img:"",yt:"",d:"",tags:"",corr:"",draft:false,thi:"",dhi:"",ten:"",den:""};
+function Admin({onChange}){
+  const [ok,setOk] = useState(false);
+  const [email,setEmail] = useState(""), [pw,setPw] = useState(""), [err,setErr] = useState("");
+  React.useEffect(()=>{ if(!db) return; let active=true; const check=async()=>{ const {data}=await db.auth.getSession(); if(!active) return; if(!data.session){setOk(false); return;} const {data:allowed,error}=await db.rpc("ht9_is_admin"); if(active) setOk(!error && allowed===true); }; check(); const {data:{subscription}}=db.auth.onAuthStateChange(()=>{setTimeout(check,0);}); return ()=>{active=false;subscription.unsubscribe();}; },[]);
+  const [f,setF] = useState(EMPTY), [editId,setEditId] = useState(null), [msg,setMsg] = useState(""), [del,setDel] = useState(null);
+  const NEWS = RAW; const [tab,setTab] = useState("news");
+  const inp = "w-full mt-1 border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 rounded-lg px-3 py-2 text-sm font-normal focus:outline-none focus:ring-2 focus:ring-red-500";
+  const lbtn = "px-3 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800";
+  const set = k => e => setF(p=>({...p,[k]:e.target.value}));
+  const login = async () => { if(!db){setErr("Supabase setup is incomplete. See SETUP.md.");return;} setErr(""); const {error}=await db.auth.signInWithPassword({email:email.trim(),password:pw}); if(error){setErr(error.message);return;} const {data:allowed,error:checkError}=await db.rpc("ht9_is_admin"); if(checkError||!allowed){await db.auth.signOut();setErr("This account is not an approved admin.");return;} setOk(true); await refreshNews().catch(e=>setErr(e.message)); };
+  const logout = async () => { if(db) await db.auth.signOut(); setOk(false); setPw(""); await refreshNews().catch(()=>{}); };
+  const commit = async (list,m) => { try{ await saveNews(list); onChange(); setMsg(m); return true; }catch(e){setMsg("Save failed: "+e.message); return false;} };
+  const pickFile = async e => {
+    const file=e.target.files[0]; if(!file) return;
+    if(!db){setMsg("Supabase setup is incomplete.");return;}
+    if(!file.type.startsWith("image/") || file.size>5*1024*1024){setMsg("Choose an image smaller than 5 MB.");return;}
+    const ext = (file.name.split(".").pop()||"jpg").replace(/[^a-zA-Z0-9]/g,"").slice(0,8);
+    const path = crypto.randomUUID()+"."+ext;
+    const {error}=await db.storage.from("ht9-images").upload(path,file,{contentType:file.type});
+    if(error){setMsg("Image upload failed: "+error.message);return;}
+    const {data}=db.storage.from("ht9-images").getPublicUrl(path); setF(p=>({...p,img:data.publicUrl})); setMsg("Image uploaded.");
+  };
+  const submit = async () => {
+    if(!f.t.trim()){ setMsg("టైటిల్ అవసరం"); return; }
+    const old = NEWS.find(x=>x.id===editId);
+    const item = {id:editId||Date.now(), cat:f.cat, t:f.t.trim(), d:f.d.trim(), img:f.img.trim(), v:ytId(f.yt), tags:f.tags.split(",").map(s=>s.trim()).filter(Boolean), st:f.draft?"draft":"pub", hero:old?old.hero:false, brk:old?old.brk:false, custom:!!f.d.trim(), tr:{hi:{t:f.thi.trim(),d:f.dhi.trim()},en:{t:f.ten.trim(),d:f.den.trim()}}, corrections:[...((old&&old.corrections)||[]),...(f.corr.trim()?[{at:new Date().toISOString(),note:f.corr.trim()}]:[])], time:old?old.time:"ఇప్పుడే"};
+    if(await commit(editId ? NEWS.map(x=>x.id===editId?item:x) : [item,...NEWS], editId?"అప్‌డేట్ అయింది":"వార్త జోడించబడింది")){ setF(EMPTY); setEditId(null); }
+  };
+  const tog = (id,k) => commit(NEWS.map(x=> k==="hero" ? {...x,hero:x.id===id?!x.hero:false} : (x.id===id ? (k==="st" ? {...x,st:x.st==="draft"?"pub":"draft"} : {...x,[k]:!x[k]}) : x)),"అప్‌డేట్ అయింది");
+  const edit = n => { setEditId(n.id); setF({t:n.t,cat:n.cat,img:n.img||"",yt:n.v?"https://youtu.be/"+n.v:"",d:n.d||"",tags:(n.tags||[]).join(", "),corr:"",draft:n.st==="draft",thi:n.tr?.hi?.t||"",dhi:n.tr?.hi?.d||"",ten:n.tr?.en?.t||"",den:n.tr?.en?.d||""}); window.scrollTo(0,0); };
+
+  if(!ok) return (
+    <div className="max-w-sm mx-auto mt-10 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-6">
+      <div className="text-center"><div className="inline-block bg-red-600 text-white font-black text-xl px-3 py-1 rounded-lg" style={{fontFamily:"Inter,sans-serif"}}>HT9</div><h1 className="mt-3 text-xl font-extrabold">అడ్మిన్ లాగిన్</h1></div>
+      <input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="Admin email" className={inp+" mt-5"}/>
+      <input type="password" value={pw} onChange={e=>setPw(e.target.value)} onKeyDown={e=>e.key==="Enter"&&login()} placeholder="పాస్‌వర్డ్" className={inp+" mt-5"}/>
+      {err && <div className="mt-2 text-xs text-red-600">{err}</div>}
+      <button onClick={login} className="mt-4 w-full bg-red-600 text-white font-semibold py-2.5 rounded-lg hover:bg-red-700">లాగిన్</button>
+    </div>
+  );
+
+  return (
+    <div className="max-w-4xl mx-auto">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-extrabold">అడ్మిన్ ప్యానెల్</h1>
+        <div className="flex gap-2 text-xs">
+          <a href="#" className={lbtn}>సైట్ చూడండి</a>
+          <button className={lbtn} onClick={logout}>లాగ్ అవుట్</button>
+        </div>
+      </div>
+
+      <div className="mt-5 flex gap-2 text-sm font-semibold">{[["news","📝 వార్తలు"],["stats","📊 అనలిటిక్స్"],["inbox","📬 ఇన్‌బాక్స్"]].map(([k,l])=><button key={k} onClick={()=>setTab(k)} className={`px-4 py-2 rounded-lg ${tab===k?"bg-red-600 text-white":"border border-neutral-300 dark:border-neutral-700"}`}>{l}</button>)}</div>
+      {tab==="stats" && <Stats/>}
+      {tab==="inbox" && <Inbox/>}
+      {tab==="news" && <>
+      <section className="mt-6 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4 sm:p-6">
+        <h2 className="font-bold text-lg">{editId?"వార్త ఎడిట్ చేయండి":"కొత్త వార్త జోడించండి"}</h2>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <label className="sm:col-span-2 text-sm font-semibold">టైటిల్ (తెలుగు) *<input className={inp} value={f.t} onChange={set("t")} placeholder="వార్త శీర్షిక"/></label>
+          <label className="text-sm font-semibold">కేటగిరీ<select className={inp} value={f.cat} onChange={set("cat")}>{CATS.map(c=><option key={c}>{c}</option>)}</select></label>
+          <label className="text-sm font-semibold">ట్యాగ్స్ (కామాతో వేరు చేయండి)<input className={inp} value={f.tags} onChange={set("tags")} placeholder="వర్షం, హైదరాబాద్"/></label>
+          <div className="text-sm font-semibold">ఇమేజ్ (URL లేదా అప్‌లోడ్)
+            {f.img.startsWith("data:")
+              ? <div className="mt-1 text-xs font-normal text-green-700 dark:text-green-400">అప్‌లోడ్ చేసిన ఇమేజ్ అట్టాచ్ అయింది <button className="underline ml-2" onClick={()=>setF(p=>({...p,img:""}))}>తొలగించు</button></div>
+              : <input className={inp} value={f.img} onChange={set("img")} placeholder="https://...jpg"/>}
+            <input type="file" accept="image/*" onChange={pickFile} className="mt-2 text-xs font-normal w-full"/>
+          </div>
+          <label className="text-sm font-semibold">YouTube వీడియో URL<input className={inp} value={f.yt} onChange={set("yt")} placeholder="https://youtu.be/..."/></label>
+          <label className="sm:col-span-2 text-sm font-semibold">వివరణ / ఆర్టికల్ కంటెంట్<textarea rows="6" className={inp} value={f.d} onChange={set("d")} placeholder="పేరాలను కొత్త లైన్లో వేరు చేయండి"/></label>
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 border-t border-neutral-200 dark:border-neutral-800 pt-4">
+          <div className="sm:col-span-2 text-sm font-bold">🌐 అనువాదం (ఐచ్ఛికం) — हिन्दी / English</div>
+          <label className="text-sm font-semibold">हिन्दी शीर्षक<input className={inp} value={f.thi} onChange={set("thi")}/></label>
+          <label className="text-sm font-semibold">English title<input className={inp} value={f.ten} onChange={set("ten")}/></label>
+          <label className="text-sm font-semibold">हिन्दी विवरण<textarea rows="3" className={inp} value={f.dhi} onChange={set("dhi")}/></label>
+          <label className="text-sm font-semibold">English description<textarea rows="3" className={inp} value={f.den} onChange={set("den")}/></label>
+          {editId && <label className="sm:col-span-2 text-sm font-semibold">✏️ సవరణ నోట్ (Correction) — ఆర్టికల్‌లో "సవరణ"గా చూపబడుతుంది<input className={inp} value={f.corr} onChange={set("corr")} placeholder="ఏమి సరిచేశారు?"/></label>}
+        </div>
+        {f.img && <img src={f.img} alt="" className="mt-4 h-28 rounded-lg object-cover" onError={e=>e.target.style.display="none"}/>}
+        <div className="mt-5 flex flex-wrap items-center gap-2">
+          <button onClick={submit} className="bg-red-600 text-white font-semibold px-5 py-2.5 rounded-lg hover:bg-red-700">{editId?"అప్‌డేట్ చేయి":"పబ్లిష్ చేయి"}</button>
+          {editId && <button className={lbtn+" py-2.5"} onClick={()=>{setEditId(null);setF(EMPTY);}}>రద్దు</button>}
+          <label className="text-sm flex items-center gap-1.5"><input type="checkbox" checked={f.draft} onChange={e=>setF(p=>({...p,draft:e.target.checked}))}/> 📝 డ్రాఫ్ట్‌గా సేవ్</label>
+          <span role="status" className="text-sm text-green-700 dark:text-green-400">{msg}</span>
+        </div>
+      </section>
+
+      <section className="mt-8">
+        <h2 className="font-bold text-lg mb-3">అన్ని వార్తలు ({NEWS.length})</h2>
+        <div className="space-y-3">
+          {NEWS.map(n=>(
+            <div key={n.id} className="flex gap-3 items-center border border-neutral-200 dark:border-neutral-800 rounded-xl p-2">
+              <Thumb cat={n.cat} img={n.img} className="w-16 h-16 shrink-0 rounded-lg"/>
+              <div className="min-w-0 flex-1">
+                <div className="text-[11px] font-bold text-red-600">{n.cat}{n.v?" · ▶":""}</div>
+                <div className="text-sm font-semibold line-clamp-2">{n.t}</div>
+                <div className="mt-1 flex flex-wrap gap-1 text-[11px]">
+                  <button className={`px-2 py-0.5 rounded-full border ${n.hero?"bg-amber-500 text-white border-amber-500":"border-neutral-300 dark:border-neutral-700"}`} onClick={()=>tog(n.id,"hero")}>⭐ హీరో</button>
+                  <button className={`px-2 py-0.5 rounded-full border ${n.brk?"bg-red-600 text-white border-red-600":"border-neutral-300 dark:border-neutral-700"}`} onClick={()=>tog(n.id,"brk")}>🔴 బ్రేకింగ్</button>
+                  <button className={`px-2 py-0.5 rounded-full border ${n.st==="draft"?"bg-neutral-700 text-white border-neutral-700":"border-neutral-300 dark:border-neutral-700"}`} onClick={()=>tog(n.id,"st")}>{n.st==="draft"?"📝 డ్రాఫ్ట్ → పబ్లిష్":"✅ పబ్లిష్డ్"}</button>
+                </div>
+              </div>
+              <div className="flex flex-col sm:flex-row gap-1.5 text-xs shrink-0">
+                <button className={lbtn} onClick={()=>edit(n)}>ఎడిట్</button>
+                {del===n.id
+                  ? <button className="px-3 py-1.5 rounded-lg bg-red-600 text-white" onClick={()=>{commit(NEWS.filter(x=>x.id!==n.id),"తొలగించబడింది");setDel(null);}}>నిజమే?</button>
+                  : <button className={lbtn+" text-red-600"} onClick={()=>{setDel(n.id);setTimeout(()=>setDel(null),3000);}}>డిలీట్</button>}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+      </>}
+    </div>
+  );
+}
+
+function App(){
+  const [syncStatus,setSyncStatus] = useState(db ? "Connecting…" : "Supabase is not configured. See SETUP.md.");
+  React.useEffect(()=>{
+    if(!db) return;
+    let alive=true, timer;
+    const update=()=>setVer(v=>v+1);
+    const load=async()=>{try{await refreshNews(); if(alive)setSyncStatus("");}catch(e){if(alive)setSyncStatus("News unavailable: "+e.message);}};
+    window.addEventListener("ht9-news",update);
+    const channel=db.channel("ht9-live-news").on("postgres_changes",{event:"*",schema:"public",table:"ht9_news"},()=>{clearTimeout(timer);timer=setTimeout(load,100);}).subscribe(status=>{if(status==="SUBSCRIBED") load(); else if(["CHANNEL_ERROR","TIMED_OUT","CLOSED"].includes(status)){if(alive)setSyncStatus("Live connection interrupted; reconnecting…");}});
+    const {data:{subscription}}=db.auth.onAuthStateChange(()=>setTimeout(load,0));
+    const onVisible=()=>{if(!document.hidden)load();}; document.addEventListener("visibilitychange",onVisible);
+    load();
+    const poll=setInterval(()=>{if(!document.hidden)load();},5000);
+    return ()=>{alive=false;clearInterval(poll);clearTimeout(timer);window.removeEventListener("ht9-news",update);document.removeEventListener("visibilitychange",onVisible);subscription.unsubscribe();db.removeChannel(channel);};
+  },[]);
+  const [active,setActive] = useState(null);
+  const [id,setId] = useState(routeId());
+  const [admin,setAdmin] = useState(location.hash==="#admin");
+  const [,setVer] = useState(0);
+  const [lang,setLangS] = useState(LANG);
+  const [pg,setPg] = useState(pgOf());
+  const [q,setQ] = useState(null);
+  const [fs,setFs] = useState(()=>+jget("ht9_fs",16));
+  const [theme,setTheme] = useState(()=>{ try{ return localStorage.getItem("ht9_theme")||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"); }catch(e){ return "light"; } });
+  React.useEffect(()=>{ document.documentElement.style.fontSize=fs+"px"; jset("ht9_fs",fs); },[fs]);
+  React.useEffect(()=>{ document.documentElement.classList.toggle("dark",theme==="dark"); try{ localStorage.setItem("ht9_theme",theme); }catch(e){} },[theme]);
+  const setLang = l => { LANG=l; try{ localStorage.setItem("ht9_lang",l); }catch(e){} NEWS=loc(RAW); setLangS(l); };
+  React.useEffect(()=>{ const f=()=>{ setId(routeId()); setAdmin(location.hash==="#admin"); setPg(pgOf()); }; window.addEventListener("hashchange",f); return ()=>window.removeEventListener("hashchange",f); },[]);
+  const n = NEWS.find(x=>x.id===id);
+  React.useEffect(()=>{
+    window.scrollTo(0,0);
+    document.documentElement.lang = LANG;
+    setMeta("robots",admin?"noindex,nofollow":"index,follow");
+    let ld = document.getElementById("ld");
+    if(admin){ document.title="Admin | HT9"; if(ld) ld.remove(); return; }
+    if(n){
+      const d = descOf(n);
+      document.title = n.t+" | HT9";
+      setMeta("description",d); setMeta("og:title",n.t,"property"); setMeta("og:description",d,"property"); setMeta("og:type","article","property"); setMeta("twitter:card","summary_large_image");
+      if(!ld){ ld=document.createElement("script"); ld.id="ld"; ld.type="application/ld+json"; document.head.appendChild(ld); }
+      ld.textContent = JSON.stringify({"@context":"https://schema.org","@type":"NewsArticle",headline:n.t,description:d,datePublished:"2026-10-21T09:30:00+05:30",inLanguage:LANG,articleSection:n.cat,author:{"@type":"Organization",name:"HT9"},publisher:{"@type":"Organization",name:"Hyderabad Times 9"}});
+    } else {
+      document.title = "Hyderabad Times 9 - HT9";
+      setMeta("description","హైదరాబాద్, తెలంగాణ తాజా తెలుగు వార్తలు: క్రైమ్, రాజకీయాలు, వైరల్, వినోదం — HT9");
+      setMeta("og:type","website","property");
+      if(ld) ld.remove();
+    }
+  },[id,admin,lang,pg]);
+  const pick = c => { setActive(c); if(id||pg||admin) goto(null); };
+  const bt = "h-9 min-w-9 px-2 rounded-full border border-neutral-300 dark:border-neutral-700 flex items-center justify-center text-sm hover:bg-neutral-100 dark:hover:bg-neutral-800";
+  const tools = (
+    <div className="flex items-center gap-1.5">
+      <button aria-label="Smaller text" className={bt+" font-bold"} onClick={()=>setFs(Math.max(14,fs-2))}>A−</button>
+      <button aria-label="Larger text" className={bt+" font-bold"} onClick={()=>setFs(Math.min(20,fs+2))}>A+</button>
+      <button aria-label="Theme" className={bt} onClick={()=>setTheme(theme==="dark"?"light":"dark")}>{theme==="dark"?"☀️":"🌙"}</button>
+      <a aria-label="Saved" href="#saved" className={bt}>🔖</a>
+      <button aria-label="Search" className={bt} onClick={()=>setQ("")}>🔍</button>
+    </div>
+  );
+  return (
+    <div>
+      <LangBar lang={lang} set={setLang}/>
+      <Ticker/>
+      <Header active={active} setActive={pick} tools={tools}/>
+      {q!==null && <SearchPanel q={q} setQ={setQ}/>}
+      {syncStatus && <div role="status" className="bg-amber-100 text-amber-900 text-center text-sm p-2">{syncStatus}</div>}
+      <main className="max-w-6xl mx-auto px-4 py-6">
+        {admin ? <Admin onChange={()=>setVer(v=>v+1)}/> : pg ? <Page k={pg}/> : n ? <Article key={n.id} n={n}/> : <><Hero/><VideoRow/><div className="grid lg:grid-cols-3 gap-8"><div className="lg:col-span-2"><Latest active={active}/></div><Sidebar/></div></>}
+      </main>
+      <footer className="mt-10 bg-neutral-900 text-neutral-400 text-center text-xs py-6">
+        <div className="text-white font-black text-lg" style={{fontFamily:"Inter,sans-serif"}}>HT9</div>
+        <div className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1">{[["about",X("మా గురించి","हमारे बारे में","About")],["contact",X("సంప్రదించండి","संपर्क","Contact")],["privacy",X("ప్రైవసీ","गोपनीयता","Privacy")],["terms",X("నిబంధనలు","शर्तें","Terms")],["tip",X("వార్త పంపండి","खबर भेजें","Send a tip")]].map(([h,l])=><a key={h} href={"#"+h} className="hover:text-white">{l}</a>)}</div>
+        <a href="#admin" className="inline-block mt-1 opacity-50 hover:opacity-100 underline">Admin</a>
+        <div className="mt-1">© 2026 హైదరాబాద్ టైమ్స్ 9. అన్ని హక్కులు ప్రత్యేకించబడ్డాయి.</div>
+      </footer>
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
