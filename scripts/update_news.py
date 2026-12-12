@@ -13,12 +13,14 @@ DOMAINS = {
     "reuters.com", "apnews.com", "bbc.com", "bbc.co.uk",
     "thehindu.com", "indianexpress.com", "timesofindia.indiatimes.com",
     "thehansindia.com", "deccanchronicle.com", "newindianexpress.com",
+    "aajtak.in", "jagran.com", "livehindustan.com", "bhaskar.com", "bbc.com", "abplive.com",
 }
 QUERIES = {
     "local": ("search", {"keywords": "Hyderabad", "language": "en", "page_size": 20}),
     "regional": ("search", {"keywords": "Telangana", "language": "en", "page_size": 20}),
     "national": ("search", {"keywords": "India", "language": "en", "page_size": 20}),
     "international": ("search", {"domain": "bbc.com", "language": "en", "page_size": 20}),
+    "hindi": ("latest-news", {"country": "IN", "language": "hi", "page_size": 20}),
 }
 def fetch(endpoint, params):
     key = os.environ.get("CURRENTS_API_KEY", "")
@@ -35,10 +37,10 @@ def fetch(endpoint, params):
     for article in data["news"]:
         url = article.get("url") or ""
         title = (article.get("title") or "").strip()
-        if title and allowed(url):
+        if title and allowed(url) and article.get("language") == params.get("language"):
             articles.append({"title": title[:300], "url": url,
                              "source": urlparse(url).hostname.lower(),
-                             "seen": article.get("published", "")})
+                             "language": article.get("language"), "seen": article.get("published", "")})
     return articles[:20]
 
 
@@ -83,11 +85,11 @@ def main():
     sections = {}
     for section, query in QUERIES.items():
         sections[section] = fetch(*query)
-        if not sections[section] and section != "regional":
+        if not sections[section] and section not in ("regional", "hindi"):
             raise ValueError("No trusted headlines returned for " + section)
     existing = {item["url"] for item in sections["local"]}
     sections["local"].extend(item for item in sections.pop("regional") if item["url"] not in existing)
-    translate_headlines(sections)
+    sections["national"].extend(sections.pop("hindi"))
     payload = {"updated_at": datetime.now(timezone.utc).isoformat(), "sections": sections}
     with open("news.json.tmp", "w", encoding="utf-8") as output:
         json.dump(payload, output, ensure_ascii=False, indent=2)
