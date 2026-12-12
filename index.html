@@ -138,11 +138,11 @@ const SEEDTR = {
   11:{hi:{t:"स्थानीय निकाय चुनावों पर दलों की रणनीति: जमीनी स्तर पर हलचल"},en:{t:"Parties' strategies for local body polls: activity heats up on the ground"}},
   12:{hi:{t:"हैदराबादी बिरयानी का रिकॉर्ड: एक दिन में एक लाख ऑर्डर"},en:{t:"Hyderabadi biryani record: one lakh orders in a single day"}}
 };
-function loc(a){ a=a.filter(n=>n.st!=="draft" && (LANG==="te" || ((n.tr&&n.tr[LANG]&&n.tr[LANG].t)||(SEEDTR[n.id]&&SEEDTR[n.id][LANG]&&SEEDTR[n.id][LANG].t)))).slice().sort((x,y)=>(y.hero?1:0)-(x.hero?1:0)); return a.map(n=>{
+function loc(a){ a=a.filter(n=>n.st!=="draft" && (LANG===(n.sourceLang||"te") || ((n.tr&&n.tr[LANG]&&n.tr[LANG].t)||(SEEDTR[n.id]&&SEEDTR[n.id][LANG]&&SEEDTR[n.id][LANG].t)))).slice().sort((x,y)=>{const isDemo=n=>!!n.demo&&/^(డెమో:|डेमो:|demo:)/i.test(n.t||"");return Number(isDemo(x))-Number(isDemo(y))+(isDemo(x)===isDemo(y)?(Number(!!y.hero)-Number(!!x.hero)):0)}); return a.map(n=>{
   const tr = (n.tr&&n.tr[LANG]&&n.tr[LANG].t) ? n.tr[LANG] : ((SEEDTR[n.id]&&SEEDTR[n.id][LANG])||{});
   let tm = n.time; const m = /^(\d+) (నిమిషాల|గంటల)/.exec(n.time||"");
   if(LANG!=="te"){ if(m) tm = LANG==="hi" ? m[1]+" "+(m[2]==="గంటల"?"घंटे":"मिनट")+" पहले" : m[1]+(m[2]==="గంటల"?" hours":" min")+" ago"; else if(n.time==="ఇప్పుడే") tm = LANG==="hi"?"अभी":"Just now"; }
-  return {...n, ck:n.cat, cat:(UI[n.cat]&&UI[n.cat][LANG])||n.cat, t0:n.t, d0:n.d, t:tr.t||n.t, d:tr.d||n.d, tl:LANG!=="te"&&!tr.t, time:tm};
+  return {...n, ck:n.cat, cat:(UI[n.cat]&&UI[n.cat][LANG])||n.cat, t0:n.t, d0:n.d, t:tr.t||n.t, d:tr.d||((n.sourceLang||"te")===LANG?n.d:""), tl:LANG!==(n.sourceLang||"te")&&!tr.t, time:tm};
 }); }
 const jget = (k,d) => { try{ return JSON.parse(localStorage.getItem(k))||d; }catch(e){ return d; } };
 const jset = (k,v) => { try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} };
@@ -620,7 +620,7 @@ function Stats(){
 }
 
 const EMPTY = {t:"",cat:CATS[0],img:"",yt:"",d:"",tags:"",corr:"",draft:false,thi:"",dhi:"",ten:"",den:""};
-function SiteSettings(){
+function SiteSettings({focus="all",onBack}){
  const [draft,setDraft]=useState(()=>safeSiteSettings(SITE)), [message,setMessage]=useState(""), [busy,setBusy]=useState(false), [page,setPage]=useState("about");
  const field="w-full mt-1 border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 rounded-lg px-3 py-2 text-sm";
  const toggle=(list,key,all)=>setDraft(p=>({...p,[list]:p[list].includes(key)?p[list].filter(v=>v!==key):[...p[list],key]}));
@@ -628,20 +628,22 @@ function SiteSettings(){
  const publish=async()=>{if(busy)return;setMessage("");for(const [name,value] of Object.entries(draft.social)){try{const u=new URL(value);if(u.protocol!=="https:"||u.username||u.password)throw Error()}catch(e){setMessage("Enter a valid HTTPS URL for "+name+".");return}}
  setBusy(true);try{const {error}=await db.from("ht9_site_settings").upsert({id:1,data:safeSiteSettings(draft),updated_at:new Date().toISOString()},{onConflict:"id"});if(error)throw error;window.dispatchEvent(new Event("ht9-settings"));setMessage("Site settings published.")}catch(e){setMessage("Settings could not be published: "+e.message)}finally{setBusy(false)}};
  const labels={weather:"Weather",petrol:"Petrol",diesel:"Diesel",gold:"Gold",silver:"Silver",ticker:"Breaking news ticker",widgets:"Hyderabad Today",reels:"Instagram reels",ig:"Instagram",fb:"Facebook",yt:"YouTube",wa:"WhatsApp"};
- return <section className="mt-6 space-y-6"><div><h2 className="text-xl font-semibold">Site settings</h2><p className="text-sm text-neutral-500 mt-1">Changes are published to the website when you select Publish settings.</p></div>
- <div className="border rounded-xl p-4"><h3 className="font-semibold">Navigation categories</h3><p className="text-xs text-neutral-500 mt-1">Choose which existing categories to show and change their order.</p><div className="mt-3 space-y-2">{CATS.map(c=><label className="flex items-center gap-2 text-sm" key={c}><input type="checkbox" checked={draft.nav.includes(c)} onChange={()=>toggle("nav",c,CATS)}/>{L(c)}</label>)}</div><div className="mt-4 space-y-1">{draft.nav.map((c,i)=><div key={c} className="flex items-center gap-2 text-sm"><span className="flex-1">{L(c)}</span><button type="button" className="border rounded px-2 py-1" disabled={i===0} onClick={()=>move(i,-1)} aria-label={"Move "+L(c)+" up"}>↑</button><button type="button" className="border rounded px-2 py-1" disabled={i===draft.nav.length-1} onClick={()=>move(i,1)} aria-label={"Move "+L(c)+" down"}>↓</button></div>)}</div></div>
- <div className="border rounded-xl p-4"><h3 className="font-semibold">Homepage sections</h3><div className="mt-3 space-y-2">{Object.keys(draft.sections).map(k=><label key={k} className="flex gap-2 text-sm"><input type="checkbox" checked={draft.sections[k]} onChange={e=>setDraft(p=>({...p,sections:{...p.sections,[k]:e.target.checked}}))}/>{labels[k]}</label>)}</div><h4 className="font-medium mt-4">Hyderabad Today items</h4><p className="text-xs text-neutral-500">Rates continue to update from their existing sources.</p><div className="mt-2 flex flex-wrap gap-3">{WIDGET_KEYS.map(k=><label key={k} className="flex gap-1 text-sm"><input type="checkbox" checked={draft.widgets.includes(k)} onChange={()=>toggle("widgets",k,WIDGET_KEYS)}/>{labels[k]}</label>)}</div></div>
- <div className="border rounded-xl p-4"><h3 className="font-semibold">Social links</h3><div className="grid sm:grid-cols-2 gap-3 mt-3">{Object.keys(draft.social).map(k=><label key={k} className="text-sm">{labels[k]}<input type="url" className={field} value={draft.social[k]} onChange={e=>setDraft(p=>({...p,social:{...p.social,[k]:e.target.value}}))}/></label>)}</div></div>
- <div className="border rounded-xl p-4"><h3 className="font-semibold">Page text</h3><p className="text-xs text-neutral-500">Blank fields use the current default. Enter text separately for each language.</p><select className={field} value={page} onChange={e=>setPage(e.target.value)} aria-label="Page">{PAGE_KEYS.map(k=><option key={k} value={k}>{k}</option>)}</select><div className="grid gap-3 mt-3">{[["te","Telugu"],["hi","Hindi"],["en","English"]].map(([k,label])=><label className="text-sm" key={k}>{label}<textarea className={field} rows="4" maxLength="10000" value={draft.pages?.[page]?.[k]||""} onChange={e=>setDraft(p=>({...p,pages:{...p.pages,[page]:{...(p.pages?.[page]||{}),[k]:e.target.value}}}))}/></label>)}</div></div>
+ return <section className="mt-6 space-y-6"><div><button type="button" onClick={onBack} className="text-sm text-red-600 underline mb-3">← Back to homepage view</button><h2 className="text-xl font-semibold">Site settings</h2><p className="text-sm text-neutral-500 mt-1">Changes are published to the website when you select Publish settings.</p></div>
+ {(focus==="all"||focus==="navigation")&&<div className="border rounded-xl p-4"><h3 className="font-semibold">Navigation categories</h3><p className="text-xs text-neutral-500 mt-1">Choose which existing categories to show and change their order.</p><div className="mt-3 space-y-2">{CATS.map(c=><label className="flex items-center gap-2 text-sm" key={c}><input type="checkbox" checked={draft.nav.includes(c)} onChange={()=>toggle("nav",c,CATS)}/>{L(c)}</label>)}</div><div className="mt-4 space-y-1">{draft.nav.map((c,i)=><div key={c} className="flex items-center gap-2 text-sm"><span className="flex-1">{L(c)}</span><button type="button" className="border rounded px-2 py-1" disabled={i===0} onClick={()=>move(i,-1)} aria-label={"Move "+L(c)+" up"}>↑</button><button type="button" className="border rounded px-2 py-1" disabled={i===draft.nav.length-1} onClick={()=>move(i,1)} aria-label={"Move "+L(c)+" down"}>↓</button></div>)}</div></div>}
+ {(focus==="all"||focus==="sections")&&<div className="border rounded-xl p-4"><h3 className="font-semibold">Homepage sections</h3><div className="mt-3 space-y-2">{Object.keys(draft.sections).map(k=><label key={k} className="flex gap-2 text-sm"><input type="checkbox" checked={draft.sections[k]} onChange={e=>setDraft(p=>({...p,sections:{...p.sections,[k]:e.target.checked}}))}/>{labels[k]}</label>)}</div><h4 className="font-medium mt-4">Hyderabad Today items</h4><p className="text-xs text-neutral-500">Rates continue to update from their existing sources.</p><div className="mt-2 flex flex-wrap gap-3">{WIDGET_KEYS.map(k=><label key={k} className="flex gap-1 text-sm"><input type="checkbox" checked={draft.widgets.includes(k)} onChange={()=>toggle("widgets",k,WIDGET_KEYS)}/>{labels[k]}</label>)}</div></div>}
+ {(focus==="all"||focus==="social")&&<div className="border rounded-xl p-4"><h3 className="font-semibold">Social links</h3><div className="grid sm:grid-cols-2 gap-3 mt-3">{Object.keys(draft.social).map(k=><label key={k} className="text-sm">{labels[k]}<input type="url" className={field} value={draft.social[k]} onChange={e=>setDraft(p=>({...p,social:{...p.social,[k]:e.target.value}}))}/></label>)}</div></div>}
+ {(focus==="all"||focus==="pages")&&<div className="border rounded-xl p-4"><h3 className="font-semibold">Page text</h3><p className="text-xs text-neutral-500">Blank fields use the current default. Enter text separately for each language.</p><select className={field} value={page} onChange={e=>setPage(e.target.value)} aria-label="Page">{PAGE_KEYS.map(k=><option key={k} value={k}>{k}</option>)}</select><div className="grid gap-3 mt-3">{[["te","Telugu"],["hi","Hindi"],["en","English"]].map(([k,label])=><label className="text-sm" key={k}>{label}<textarea className={field} rows="4" maxLength="10000" value={draft.pages?.[page]?.[k]||""} onChange={e=>setDraft(p=>({...p,pages:{...p.pages,[page]:{...(p.pages?.[page]||{}),[k]:e.target.value}}}))}/></label>)}</div></div>}
  <div className="flex gap-3 items-center"><button disabled={busy} className="bg-red-600 text-white px-4 py-2 rounded-lg" onClick={publish}>Publish settings</button><span role="status" className="text-sm">{message}</span></div></section>;
 }
 function Admin({onChange,active}){
   const [ok,setOk] = useState(false);
   const [email,setEmail] = useState(""), [pw,setPw] = useState(""), [err,setErr] = useState("");
   React.useEffect(()=>{ if(!db) return; let active=true; const check=async()=>{ const {data}=await db.auth.getSession(); if(!active) return; if(!data.session){setOk(false); return;} const {data:allowed,error}=await db.rpc("ht9_is_admin"); if(active) setOk(!error && allowed===true); }; check(); const {data:{subscription}}=db.auth.onAuthStateChange(()=>{setTimeout(check,0);}); return ()=>{active=false;subscription.unsubscribe();}; },[]);
-  const [f,setF] = useState(EMPTY), [editId,setEditId] = useState(null), [msg,setMsg] = useState(""), [del,setDel] = useState(null);
+  const [f,setF] = useState(EMPTY), [editId,setEditId] = useState(null), [msg,setMsg] = useState(""), [del,setDel] = useState(null), [publishing,setPublishing]=useState(false), [uploading,setUploading]=useState(false);
   const [feedEdit,setFeedEdit]=useState(null), [feedTitle,setFeedTitle]=useState(""), [feedBody,setFeedBody]=useState(""), [feedImage,setFeedImage]=useState(""), [feedBusy,setFeedBusy]=useState(false), [feedMessage,setFeedMessage]=useState("");
   const stories = RAW; const [tab,setTab] = useState("preview");
+  const [settingsFocus,setSettingsFocus]=useState("all");
+  const openSettings=section=>{setSettingsFocus(section);setTab("settings");window.scrollTo(0,0)};
   const editFeed=item=>{setFeedEdit(item);setFeedTitle(item.title||"");setFeedBody(item.editorBody||"");setFeedImage(item.img||"");setFeedMessage("")};
   const saveFeed=async(hidden)=>{if(!feedEdit || feedBusy)return;if(!hidden&&!feedTitle.trim()){setFeedMessage("Headline is required.");return}if(feedImage.trim()){try{const u=new URL(feedImage.trim());if(u.protocol!=="https:"||u.username||u.password)throw Error()}catch(e){setFeedMessage("Use a valid HTTPS image URL.");return}}setFeedBusy(true);setFeedMessage("");try{const row={source_url:feedEdit.url,source_language:feedEdit.language||"en",headline:feedTitle.trim(),body:feedBody.trim(),image_url:feedImage.trim(),hidden,original_title:feedEdit.original_title||feedEdit.title,updated_at:new Date().toISOString()};const {error}=await db.from("ht9_feed_overrides").upsert(row,{onConflict:"source_url,source_language"});if(error)throw error;window.dispatchEvent(new Event("ht9-feed-overrides"));setFeedEdit(null)}catch(e){setFeedMessage("Could not save: "+e.message)}finally{setFeedBusy(false)}};
   const uploadFeedImage=async e=>{const file=e.target.files?.[0];if(!file)return;if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)||file.size>5*1024*1024){setFeedMessage("Choose a JPG, PNG, WebP or GIF image under 5 MB.");return}setFeedBusy(true);setFeedMessage("");try{const ext={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif"}[file.type];const path=crypto.randomUUID()+"."+ext;const {error}=await db.storage.from("ht9-images").upload(path,file,{contentType:file.type});if(error)throw error;const {data}=db.storage.from("ht9-images").getPublicUrl(path);setFeedImage(data.publicUrl)}catch(err){setFeedMessage("Image upload failed: "+err.message)}finally{setFeedBusy(false)}};
@@ -653,23 +655,40 @@ function Admin({onChange,active}){
   const logout = async () => { if(db) await db.auth.signOut(); setOk(false); setPw(""); await refreshNews().catch(()=>{}); };
   const commit = async (list,m) => { try{ await saveNews(list); onChange(); setMsg(m); return true; }catch(e){setMsg("Save failed: "+e.message); return false;} };
   const pickFile = async e => {
-    const file=e.target.files[0]; if(!file) return;
-    if(!db){setMsg("Supabase setup is incomplete.");return;}
-    if(!file.type.startsWith("image/") || file.size>5*1024*1024){setMsg("Choose an image smaller than 5 MB.");return;}
-    const ext = (file.name.split(".").pop()||"jpg").replace(/[^a-zA-Z0-9]/g,"").slice(0,8);
-    const path = crypto.randomUUID()+"."+ext;
-    const {error}=await db.storage.from("ht9-images").upload(path,file,{contentType:file.type});
-    if(error){setMsg("Image upload failed: "+error.message);return;}
-    const {data}=db.storage.from("ht9-images").getPublicUrl(path); setF(p=>({...p,img:data.publicUrl})); setMsg("Image uploaded.");
+    const file=e.target.files?.[0];if(!file)return;
+    if(!db){setMsg("Supabase setup is incomplete.");return}
+    if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)||file.size>5*1024*1024){setMsg("Choose a JPG, PNG, WebP or GIF smaller than 5 MB.");return}
+    setUploading(true);setMsg("Uploading image…");
+    try{const ext={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif"}[file.type];const path=crypto.randomUUID()+"."+ext;const {error}=await db.storage.from("ht9-images").upload(path,file,{contentType:file.type});if(error)throw error;const {data}=db.storage.from("ht9-images").getPublicUrl(path);setF(p=>({...p,img:data.publicUrl}));setMsg("Image uploaded. Choose Publish or Save draft.");}
+    catch(error){setMsg("Image upload failed: "+(error?.message||"Please try again."))}
+    finally{setUploading(false)}
   };
-  const submit = async () => {
-    if(!f.t.trim()){ setMsg("టైటిల్ అవసరం"); return; }
-    const old = stories.find(x=>x.id===editId);
-    const item = {...(old||{}), id:editId||Date.now(), cat:f.cat, t:f.t.trim(), d:f.d.trim(), img:f.img.trim(), v:ytId(f.yt), tags:f.tags.split(",").map(s=>s.trim()).filter(Boolean), st:f.draft?"draft":"pub", hero:old?old.hero:false, brk:old?old.brk:false, custom:!!f.d.trim(), tr:{hi:{t:f.thi.trim(),d:f.dhi.trim()},en:{t:f.ten.trim(),d:f.den.trim()}}, corrections:[...((old&&old.corrections)||[]),...(f.corr.trim()?[{at:new Date().toISOString(),note:f.corr.trim()}]:[])], time:old?old.time:"ఇప్పుడే"};
-    if(await commit(editId ? stories.map(x=>x.id===editId?item:x) : [item,...stories], editId?"అప్‌డేట్ అయింది":"వార్త జోడించబడింది")){ setF(EMPTY); setEditId(null); }
+  const submit = async (draftMode) => {
+    if(publishing||uploading)return;
+    const titles={te:f.t.trim(),hi:f.thi.trim(),en:f.ten.trim()};
+    const sourceLang=titles.te?"te":titles.en?"en":titles.hi?"hi":"";
+    if(!sourceLang){setMsg(X("కనీసం ఒక భాషలో శీర్షిక ఇవ్వండి.","कम से कम एक भाषा में शीर्षक दर्ज करें।","Enter a title in at least one language."));return;}
+    if(f.img.trim()){try{const u=new URL(f.img.trim());if(u.protocol!=="https:"||u.username||u.password)throw Error()}catch(e){setMsg(X("చిత్రానికి సరైన HTTPS లింక్ ఇవ్వండి.","छवि के लिए सही HTTPS लिंक दें।","Enter a valid HTTPS image URL."));return}}
+    const old=stories.find(x=>x.id===editId), body={te:f.d.trim(),hi:f.dhi.trim(),en:f.den.trim()};
+    const item={...(old||{}),id:editId||Date.now(),cat:f.cat,t:titles[sourceLang],d:body[sourceLang],sourceLang,img:f.img.trim(),v:ytId(f.yt),tags:f.tags.split(",").map(x=>x.trim()).filter(Boolean),st:draftMode?"draft":"pub",hero:old?old.hero:false,brk:old?old.brk:false,custom:!!body[sourceLang],tr:{hi:{t:titles.hi,d:body.hi},en:{t:titles.en,d:body.en}},corrections:[...((old&&old.corrections)||[]),...(f.corr.trim()?[{at:new Date().toISOString(),note:f.corr.trim()}]:[])],time:old?old.time:"ఇప్పుడే"};
+    if(old?.demo&&!/^(డెమో:|डेमो:|demo:)/i.test(item.t))item.demo=false;
+    setPublishing(true);setMsg("");
+    try {
+      if(!db)throw Error("Supabase is not configured.");
+      const {data,error}=await db.from("ht9_news").upsert({id:item.id,data:item}).select("id");
+      if(error)throw error;
+      if(!data?.some(row=>Number(row.id)===item.id))throw Error("The save could not be verified. Please sign in again and retry.");
+      setF(EMPTY);setEditId(null);
+      const names={te:"Telugu",hi:"Hindi",en:"English"};
+      const languages=Object.keys(titles).filter(k=>titles[k]).map(k=>names[k]).join(", ");
+      const notice=draftMode?X("డ్రాఫ్ట్ సేవ్ అయింది.","ड्राफ्ट सहेज लिया गया।","Draft saved."):X("వార్త ప్రచురించబడింది.","खबर प्रकाशित हो गई है।","Story published.");
+      setMsg(notice+" "+(draftMode?"":("Available in: "+languages+". Titles and article text for each language are edited separately.")));
+      try{await refreshNews();onChange()}catch(e){setMsg(notice+" The list could not refresh; reload the page to check it.")}
+    } catch(e){setMsg("Could not publish or save: "+(e?.message||"Please check your connection and try again."));}
+    finally{setPublishing(false)}
   };
   const tog = (id,k) => commit(stories.map(x=> k==="hero" ? {...x,hero:x.id===id?!x.hero:false} : (x.id===id ? (k==="st" ? {...x,st:x.st==="draft"?"pub":"draft"} : {...x,[k]:!x[k]}) : x)),"అప్‌డేట్ అయింది");
-  const edit = n => { setTab("news"); setEditId(n.id); setF({t:n.t,cat:n.cat,img:n.img||"",yt:n.v?"https://youtu.be/"+n.v:"",d:n.d||"",tags:(n.tags||[]).join(", "),corr:"",draft:n.st==="draft",thi:n.tr?.hi?.t||"",dhi:n.tr?.hi?.d||"",ten:n.tr?.en?.t||"",den:n.tr?.en?.d||""}); window.scrollTo(0,0); };
+  const edit = n => { setTab("news"); setEditId(n.id); setF({t:(!n.sourceLang||n.sourceLang==="te")?n.t:"",cat:n.cat,img:n.img||"",yt:n.v?"https://youtu.be/"+n.v:"",d:(!n.sourceLang||n.sourceLang==="te")?(n.d||""):"",tags:(n.tags||[]).join(", "),corr:"",draft:n.st==="draft",thi:n.tr?.hi?.t||(n.sourceLang==="hi"?n.t:""),dhi:n.tr?.hi?.d||(n.sourceLang==="hi"?n.d||"":""),ten:n.tr?.en?.t||(n.sourceLang==="en"?n.t:""),den:n.tr?.en?.d||(n.sourceLang==="en"?n.d||"":"")}); window.scrollTo(0,0); };
 
   if(!ok) return (
     <div className="max-w-sm mx-auto mt-10 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-6">
@@ -691,20 +710,21 @@ function Admin({onChange,active}){
         </div>
       </div>
 
-      <div className="mt-5 flex gap-2 text-sm font-semibold">{[["preview",X("ముఖపేజీ వీక్షణ","मुखपृष्ठ दृश्य","Homepage view")],["news",X("వార్తల నిర్వహణ","समाचार प्रबंधन","Manage stories")],["settings",X("సైట్ సెట్టింగ్‌లు","साइट सेटिंग्स","Site settings")],["stats",X("అనలిటిక్స్","एनालिटिक्स","Analytics")],["inbox",X("ఇన్‌బాక్స్","इनबॉक्स","Inbox")]].map(([k,l])=><button key={k} onClick={()=>setTab(k)} className={`px-4 py-2 rounded-lg ${tab===k?"bg-red-600 text-white":"border border-neutral-300 dark:border-neutral-700"}`}>{l}</button>)}</div>
+      <div className="mt-5 flex gap-2 text-sm font-semibold">{[["preview",X("ముఖపేజీ వీక్షణ","मुखपृष्ठ दृश्य","Homepage view")],["news",X("వార్తల నిర్వహణ","समाचार प्रबंधन","Manage stories")],["settings",X("సైట్ సెట్టింగ్‌లు","साइट सेटिंग्स","Site settings")],["stats",X("అనలిటిక్స్","एनालिटिक्स","Analytics")],["inbox",X("ఇన్‌బాక్స్","इनबॉक्स","Inbox")]].map(([k,l])=><button key={k} onClick={()=>{if(k==="settings")setSettingsFocus("all");setTab(k)}} className={`px-4 py-2 rounded-lg ${tab===k?"bg-red-600 text-white":"border border-neutral-300 dark:border-neutral-700"}`}>{l}</button>)}</div>
       {tab==="preview" && <section className="mt-6"><div className="flex flex-wrap items-center justify-between gap-3 mb-5"><div><h2 className="text-xl font-semibold">{X("ముఖపేజీ వీక్షణ","मुखपृष्ठ दृश्य","Homepage view")}</h2><p className="text-sm text-neutral-500 mt-1">{X("కథనాన్ని ఎంచుకుని మార్చండి.","संपादित करने के लिए खबर चुनें।","Select a story to edit or hide it.")}</p></div><button className="bg-red-600 text-white rounded-lg px-4 py-2" onClick={()=>{setEditId(null);setF(EMPTY);setTab("news");window.scrollTo(0,0)}}>{X("కొత్త వార్త","नई खबर","Add story")}</button></div>
       {feedEdit && <div role="dialog" aria-modal="true" aria-labelledby="edit-feed-title" className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"><div className="bg-white dark:bg-neutral-900 rounded-xl p-5 w-full max-w-2xl max-h-[90vh] overflow-y-auto"><h2 id="edit-feed-title" className="text-lg font-semibold">{X("వార్తను సవరించండి","खबर संपादित करें","Edit automated story")}</h2><p className="text-xs text-neutral-500 mt-1">{X("మార్పులు ఈ భాషలోని వార్తకు వర్తిస్తాయి.","बदलाव इस भाषा की खबर पर लागू होंगे।","Changes apply to this story in its current language.")}</p><label className="block text-sm mt-4">{X("శీర్షిక","शीर्षक","Headline")}<input className={inp} value={feedTitle} onChange={e=>setFeedTitle(e.target.value)} maxLength="2000"/></label><label className="block text-sm mt-4">{X("కథనం (ఐచ్ఛికం)","लेख (वैकल्पिक)","Article text (optional)")}<textarea className={inp} rows="8" value={feedBody} onChange={e=>setFeedBody(e.target.value)} maxLength="50000"/></label><label className="block text-sm mt-4">{X("చిత్రం URL","छवि URL","Image URL")}<input type="url" className={inp} value={feedImage} onChange={e=>setFeedImage(e.target.value)} placeholder="https://..." maxLength="2048"/></label><label className="block text-sm mt-3">{X("లేదా చిత్రాన్ని అప్‌లోడ్ చేయండి","या छवि अपलोड करें","Or upload an image")}<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="block mt-2 w-full text-sm" onChange={uploadFeedImage} disabled={feedBusy}/></label>{feedImage&&<img src={feedImage} alt="" className="mt-3 h-32 rounded-lg object-cover" onError={e=>e.currentTarget.style.display="none"}/>}<p className="text-xs text-neutral-500 mt-2">{X("కథనం ఖాళీగా ఉంటే, పూర్తి వివరాలు అందుబాటులో లేవని చూపబడుతుంది.","लेख खाली होने पर पूर्ण विवरण अनुपलब्ध दिखेगा।","If the article text is blank, readers will see that the full text is unavailable.")}</p><div className="flex flex-wrap gap-2 mt-4"><button disabled={feedBusy} className="bg-red-600 text-white rounded-lg px-4 py-2" onClick={()=>saveFeed(false)}>{X("సేవ్","सहेजें","Save")}</button><button disabled={feedBusy} className={lbtn} onClick={()=>{if(window.confirm("Hide this story from readers?"))saveFeed(true)}}>{X("దాచు","छिपाएं","Hide story")}</button><button className={lbtn} onClick={()=>setFeedEdit(null)}>{X("రద్దు","रद्द करें","Cancel")}</button></div>{feedMessage&&<p role="alert" className="text-red-600 text-sm mt-2">{feedMessage}</p>}</div></div>}
-      <ExternalNews active={active} onEdit={item=>{if(item.kind==="admin"){const original=RAW.find(x=>x.id===item.id);if(original)edit(original)}else editFeed(item)}}/>
+      <div className="flex flex-wrap gap-2 mb-5" aria-label="Edit homepage sections">{[["navigation","Edit navigation"],["sections","Edit widgets and reels"],["social","Edit social links"],["pages","Edit page text"]].map(([k,label])=><button type="button" key={k} className="border border-neutral-300 dark:border-neutral-700 rounded-full px-3 py-2 text-sm hover:border-red-500" onClick={()=>openSettings(k)}>{label}</button>)}</div>
+      <ExternalNews active={active} onEditSection={openSettings} onEdit={item=>{if(item.kind==="admin"){const original=RAW.find(x=>x.id===item.id);if(original)edit(original)}else editFeed(item)}}/>
 
       </section>}
-      {tab==="settings" && <SiteSettings/>}
+      {tab==="settings" && <SiteSettings key={settingsFocus} focus={settingsFocus} onBack={()=>setTab("preview")}/>}
       {tab==="stats" && <Stats/>}
       {tab==="inbox" && <Inbox/>}
       {tab==="news" && <>
       <section className="mt-6 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4 sm:p-6">
         <h2 className="font-bold text-lg">{editId?X("వార్త ఎడిట్ చేయండి","खबर संपादित करें","Edit story"):X("కొత్త వార్త జోడించండి","नई खबर जोड़ें","Add a story")}</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <label className="sm:col-span-2 text-sm font-semibold">{X("టైటిల్ (తెలుగు) *","शीर्षक (तेलुगु) *","Title (Telugu) *")}<input className={inp} value={f.t} onChange={set("t")} placeholder="వార్త శీర్షిక"/></label>
+          <label className="sm:col-span-2 text-sm font-semibold">{X("తెలుగు శీర్షిక","तेलुगु शीर्षक","Telugu title")}<input className={inp} value={f.t} onChange={set("t")} placeholder="వార్త శీర్షిక"/></label>
           <label className="text-sm font-semibold">{X("కేటగిరీ","श्रेणी","Category")}<select className={inp} value={f.cat} onChange={set("cat")}>{CATS.map(c=><option key={c} value={c}>{L(c)}</option>)}</select></label>
           <label className="text-sm font-semibold">{X("ట్యాగ్స్ (కామాతో వేరు చేయండి)","टैग (कॉमा से अलग करें)","Tags (comma-separated)")}<input className={inp} value={f.tags} onChange={set("tags")} placeholder="వర్షం, హైదరాబాద్"/></label>
           <div className="text-sm font-semibold">ఇమేజ్ (URL లేదా అప్‌లోడ్)
@@ -717,7 +737,7 @@ function Admin({onChange,active}){
           <label className="sm:col-span-2 text-sm font-semibold">{X("వివరణ / ఆర్టికల్ కంటెంట్","विवरण / पूरी खबर","Description / article text")}<textarea rows="6" className={inp} value={f.d} onChange={set("d")} placeholder="పేరాలను కొత్త లైన్లో వేరు చేయండి"/></label>
         </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 border-t border-neutral-200 dark:border-neutral-800 pt-4">
-          <div className="sm:col-span-2 text-sm font-bold">🌐 అనువాదం (ఐచ్ఛికం) — हिन्दी / English</div>
+          <div className="sm:col-span-2 text-sm font-bold">{X("కనీసం ఒక భాషలో శీర్షిక ఇవ్వండి. ప్రతి భాషకు వేర్వేరుగా శీర్షిక, కథనం జోడించండి.","कम से कम एक भाषा में शीर्षक दें। हर भाषा के लिए शीर्षक और लेख अलग से जोड़ें।","Enter a title in at least one language. Add the title and article text separately for each language.")} — हिन्दी / English</div>
           <label className="text-sm font-semibold">हिन्दी शीर्षक<input className={inp} value={f.thi} onChange={set("thi")}/></label>
           <label className="text-sm font-semibold">English title<input className={inp} value={f.ten} onChange={set("ten")}/></label>
           <label className="text-sm font-semibold">हिन्दी विवरण<textarea rows="3" className={inp} value={f.dhi} onChange={set("dhi")}/></label>
@@ -726,9 +746,9 @@ function Admin({onChange,active}){
         </div>
         {f.img && <img src={f.img} alt="" className="mt-4 h-28 rounded-lg object-cover" onError={e=>e.target.style.display="none"}/>}
         <div className="mt-5 flex flex-wrap items-center gap-2">
-          <button onClick={submit} className="bg-red-600 text-white font-semibold px-5 py-2.5 rounded-lg hover:bg-red-700">{editId?X("అప్‌డేట్ చేయి","अपडेट करें","Update"):X("పబ్లిష్ చేయి","प्रकाशित करें","Publish")}</button>
-          {editId && <button className={lbtn+" py-2.5"} onClick={()=>{setEditId(null);setF(EMPTY);}}>రద్దు</button>}
-          <label className="text-sm flex items-center gap-1.5"><input type="checkbox" checked={f.draft} onChange={e=>setF(p=>({...p,draft:e.target.checked}))}/> 📝 డ్రాఫ్ట్‌గా సేవ్</label>
+          <button disabled={publishing||uploading} onClick={()=>submit(false)} className="bg-red-600 text-white font-semibold px-5 py-2.5 rounded-lg hover:bg-red-700 disabled:opacity-50">{publishing?X("సేవ్ అవుతోంది…","सहेजा जा रहा है…","Saving…"):editId?X("మార్పులను ప్రచురించండి","बदलाव प्रकाशित करें","Publish changes"):X("పబ్లిష్ చేయి","प्रकाशित करें","Publish")}</button>
+          <button disabled={publishing||uploading} onClick={()=>submit(true)} className={lbtn+" py-2.5"}>{X("డ్రాఫ్ట్ సేవ్","ड्राफ्ट सहेजें","Save draft")}</button>
+          {editId && <button disabled={publishing||uploading} className={lbtn+" py-2.5"} onClick={()=>{setEditId(null);setF(EMPTY);setMsg("");}}>{X("రద్దు","रद्द करें","Cancel")}</button>}
           <span role="status" className="text-sm text-green-700 dark:text-green-400">{msg}</span>
         </div>
       </section>
@@ -768,7 +788,7 @@ function SocialReels(){
  React.useEffect(()=>{let alive=true;const load=()=>fetch("https://raw.githubusercontent.com/shanusrigowtham17-del/HT9/main/instagram-reels.json?v="+Math.floor(Date.now()/300000),{cache:"no-store"}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(data=>{const ids=Array.isArray(data.reels)?data.reels.filter(id=>typeof id==="string" && /^[A-Za-z0-9_-]{5,30}$/.test(id)).slice(0,5):[];if(alive&&ids.length)setReels([...new Set(ids)])}).catch(()=>{});load();const timer=setInterval(load,300000);return ()=>{alive=false;clearInterval(timer)}},[]);
  return <section className="reels-section" aria-labelledby="reels-title"><div className="section-heading"><div><span className="section-kicker">HT9 / INSTAGRAM</span><h2 id="reels-title">{X("వీడియోలు & రీల్స్","वीडियो और रील्स","Videos & Reels")}</h2></div><a href={SOCIAL.ig} target="_blank" rel="noopener noreferrer">{X("అన్ని రీల్స్","सभी रील्स","All reels")} ↗</a></div><div className="reels-track" tabIndex="0" aria-label={X("రీల్స్ చూడటానికి స్క్రోల్ చేయండి","रील्स देखने के लिए स्क्रॉल करें","Scroll to browse reels")}>{reels.map((id,i)=><div className="reel-card" key={id}><iframe title={"HT9 Instagram reel "+(i+1)} src={"https://www.instagram.com/reel/"+id+"/embed/"} loading="lazy" allow="encrypted-media; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin"></iframe><a href={"https://www.instagram.com/reel/"+id+"/"} target="_blank" rel="noopener noreferrer">{X("Instagram లో చూడండి","Instagram पर देखें","View on Instagram")} ↗</a></div>)}</div></section>;
 }
-function ExternalNews({active,onEdit}){
+function ExternalNews({active,onEdit,onEditSection}){
   const feed={sections:{local:[],national:[],international:[]}};
   const overrides={items:[]};
   const [storyUrl,setStoryUrl]=useState("");
@@ -795,18 +815,18 @@ function ExternalNews({active,onEdit}){
   const symbols={local:"🏙️",national:"🇮🇳",international:"🌍"};
   const pic=(item,cls)=><div className={"relative bg-gradient-to-br "+colors[item.section]+" "+cls+" flex items-end p-4 overflow-hidden"} aria-hidden="true">{item.img&&<img src={item.img} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover"/>}<span className="relative text-white/80 text-xs font-medium tracking-widest uppercase">{item.kind==="admin"?item.cat:labels[item.section]}</span></div>;
   const storyLink=item=>item.kind==="admin"?"#news-"+item.id:"#story-"+encodeURIComponent(item.url);
-  const small=item=><a key={item.kind==="admin"?"admin-"+item.id:item.url} href={storyLink(item)} onClick={onEdit?e=>{e.preventDefault();onEdit(item)}:undefined} className="story-card flex items-center gap-4 border-b border-neutral-200 dark:border-neutral-700 py-3 hover:text-red-600">{pic(item,"w-20 h-20 shrink-0 rounded-lg")}<div className="min-w-0"><span className="text-xs text-red-600 font-medium">{item.kind==="admin"?item.cat:labels[item.section]}</span><h3 className="editorial-heading mt-1 line-clamp-3">{translatedHeadline(item)}</h3></div></a>;
-  const card=item=><a key={item.kind==="admin"?"admin-"+item.id:item.url} href={storyLink(item)} onClick={onEdit?e=>{e.preventDefault();onEdit(item)}:undefined} className="story-card block overflow-hidden border-b border-neutral-200 dark:border-neutral-700 pb-4 hover:text-red-600">{pic(item,"h-36 rounded-xl")}<div className="pt-4"><span className="text-xs text-red-600 font-medium">{item.kind==="admin"?item.cat:labels[item.section]}</span><h3 className="editorial-heading mt-2">{translatedHeadline(item)}</h3></div></a>;
+  const small=item=><a key={item.kind==="admin"?"admin-"+item.id:item.url} href={storyLink(item)} onClick={onEdit?e=>{e.preventDefault();onEdit(item)}:undefined} className="story-card flex items-center gap-4 border-b border-neutral-200 dark:border-neutral-700 py-3 hover:text-red-600">{pic(item,"w-20 h-20 shrink-0 rounded-lg")}<div className="min-w-0"><span className="text-xs text-red-600 font-medium">{item.kind==="admin"?item.cat:labels[item.section]}</span><h3 className="editorial-heading mt-1 line-clamp-3">{translatedHeadline(item)}</h3>{onEdit&&<span className="block mt-2 text-xs text-red-600">✎ Edit story</span>}</div></a>;
+  const card=item=><a key={item.kind==="admin"?"admin-"+item.id:item.url} href={storyLink(item)} onClick={onEdit?e=>{e.preventDefault();onEdit(item)}:undefined} className="story-card block overflow-hidden border-b border-neutral-200 dark:border-neutral-700 pb-4 hover:text-red-600">{pic(item,"h-36 rounded-xl")}<div className="pt-4"><span className="text-xs text-red-600 font-medium">{item.kind==="admin"?item.cat:labels[item.section]}</span><h3 className="editorial-heading mt-2">{translatedHeadline(item)}</h3>{onEdit&&<span className="block mt-2 text-xs text-red-600">✎ Edit story</span>}</div></a>;
   if(storyUrl && !selected) return <p className="py-12">{X("ఈ వార్త అందుబాటులో లేదు.","यह समाचार उपलब्ध नहीं है।","This story is no longer available.")} <a href="#" className="text-red-600 underline">{L("హోమ్")}</a></p>;
   if(selected) return <article className="max-w-3xl mx-auto"><a href="#" className="text-red-600 text-sm font-bold">← {L("హోమ్")}</a><div className="mt-5 text-sm font-bold text-red-600">{labels[selected.section]}</div><h1 className="mt-2 text-3xl sm:text-4xl font-extrabold">{translatedHeadline(selected)}</h1>{pic(selected,"h-64 sm:h-80 rounded-2xl mt-6")}{selected.editorBody ? <div className="mt-6 whitespace-pre-wrap leading-8">{selected.editorBody}</div> : <p className="mt-6 text-neutral-600 dark:text-neutral-300">{X("పూర్తి కథనం ప్రస్తుతం అందుబాటులో లేదు.","पूरी खबर अभी उपलब्ध नहीं है।","The full article is not available yet.")}</p>}</article>;
   return <div>
-    {!active && SITE.sections.widgets && <div className="mb-6"><Widgets/></div>}
+    {!active && SITE.sections.widgets && <div className="mb-6">{onEditSection&&<button type="button" className="mb-2 text-sm text-red-600 underline" onClick={()=>onEditSection("sections")}>Edit Hyderabad Today</button>}<Widgets/></div>}
     {!visible.length && <p className="py-12 text-neutral-500">{X("ఈ విభాగంలో ప్రస్తుతం వార్తలు అందుబాటులో లేవు.","इस श्रेणी में अभी समाचार उपलब्ध नहीं हैं।","No stories are available in this category right now.")}</p>}
     {visible.length>0 && !active && <section className="grid lg:grid-cols-5 gap-5">
-      <a href={storyLink(visible[0])} onClick={onEdit?e=>{e.preventDefault();onEdit(visible[0])}:undefined} className={"story-card relative lg:col-span-3 min-h-[270px] sm:min-h-[350px] rounded-2xl overflow-hidden bg-gradient-to-br "+colors[visible[0].section]+" flex items-end p-6 sm:p-8 text-white"}>{visible[0].img&&<img src={visible[0].img} alt="" className="absolute inset-0 w-full h-full object-cover"/>}<div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" aria-hidden="true"></div><div className="relative"><span className="text-xs font-medium bg-red-600 rounded px-2 py-1">{visible[0].kind==="admin"?visible[0].cat:labels[visible[0].section]}</span><h2 className="editorial-heading mt-4 text-2xl sm:text-3xl lg:text-4xl">{translatedHeadline(visible[0])}</h2></div></a>
+      <a href={storyLink(visible[0])} onClick={onEdit?e=>{e.preventDefault();onEdit(visible[0])}:undefined} className={"story-card relative lg:col-span-3 min-h-[270px] sm:min-h-[350px] rounded-2xl overflow-hidden bg-gradient-to-br "+colors[visible[0].section]+" flex items-end p-6 sm:p-8 text-white"}>{visible[0].img&&<img src={visible[0].img} alt="" className="absolute inset-0 w-full h-full object-cover"/>}<div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" aria-hidden="true"></div><div className="relative"><span className="text-xs font-medium bg-red-600 rounded px-2 py-1">{visible[0].kind==="admin"?visible[0].cat:labels[visible[0].section]}</span><h2 className="editorial-heading mt-4 text-2xl sm:text-3xl lg:text-4xl">{translatedHeadline(visible[0])}</h2>{onEdit&&<span className="inline-block mt-4 text-xs font-medium bg-white text-red-700 px-3 py-1 rounded-full">✎ Edit story</span>}</div></a>
       <div className="lg:col-span-2 grid gap-3">{visible.slice(1,5).map(small)}</div>
     </section>}
-    {!active && SITE.sections.reels && <SocialReels/>}
+    {!active && SITE.sections.reels && <div>{onEditSection&&<button type="button" className="mt-6 text-sm text-red-600 underline" onClick={()=>onEditSection("sections")}>Edit reels section</button>}<SocialReels/></div>}
     {visible.length>0 && <section className="mt-10"><h2 className="text-xl sm:text-2xl font-semibold tracking-tight border-l-2 border-red-600 pl-3">{active ? L(active) : L("తాజా వార్తలు")}</h2><div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">{(active?visible:visible.slice(5)).map(card)}</div></section>}
 
   </div>;
@@ -899,4 +919,5 @@ ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
 </script>
 </body>
 </html>
+
 
