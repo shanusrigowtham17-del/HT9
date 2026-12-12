@@ -638,6 +638,40 @@ function Admin({onChange}){
   );
 }
 
+function ExternalNews(){
+  const [feed,setFeed] = useState(null);
+  const [error,setError] = useState(false);
+  React.useEffect(()=>{
+    let active=true;
+    const load=async()=>{
+      try {
+        const response=await fetch("./news.json",{cache:"no-cache"});
+        if(!response.ok) throw new Error("Feed not available");
+        const data=await response.json();
+        if(active){setFeed(data);setError(false);}
+      } catch(e){if(active)setError(true);}
+    };
+    load();
+    const timer=setInterval(load,300000);
+    return ()=>{active=false;clearInterval(timer);};
+  },[]);
+  if(!feed) return <p className="text-center py-16 text-neutral-500">{error ? "News feed is being prepared. Please check back later." : "Loading news…"}</p>;
+  const labels={local:"Local · Hyderabad & Telangana",national:"National · India",international:"International"};
+  return <div>
+    <div className="text-sm text-neutral-500">News links from <a className="underline" href="https://www.gdeltproject.org/" target="_blank" rel="noopener noreferrer">The GDELT Project</a> · Updated {new Date(feed.updated_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} IST</div>
+    {Object.entries(labels).map(([key,label])=><section key={key} className="mt-8">
+      <h2 className="text-xl font-bold border-l-4 border-red-600 pl-3">{label}</h2>
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
+        {(feed.sections[key]||[]).map(item=><a key={item.url} href={item.url} target="_blank" rel="noopener noreferrer" className="border border-neutral-200 dark:border-neutral-700 rounded-xl p-4 hover:border-red-500">
+          <span className="text-xs text-red-600 font-bold">{item.source}</span>
+          <h3 className="font-semibold mt-2">{item.title}</h3>
+          <span className="text-xs text-neutral-500">Read at publisher ↗</span>
+        </a>)}
+      </div>
+    </section>)}
+  </div>;
+}
+
 function App(){
   const [syncStatus,setSyncStatus] = useState(db ? "Connecting…" : "Supabase is not configured. See SETUP.md.");
   React.useEffect(()=>{
@@ -705,7 +739,7 @@ function App(){
       {q!==null && <SearchPanel q={q} setQ={setQ}/>}
       {syncStatus && <div role="status" className="bg-amber-100 text-amber-900 text-center text-sm p-2">{syncStatus}</div>}
       <main className="max-w-6xl mx-auto px-4 py-6">
-        {admin ? <Admin onChange={()=>setVer(v=>v+1)}/> : pg ? <Page k={pg}/> : n ? <Article key={n.id} n={n}/> : <><Hero/><VideoRow/><div className="grid lg:grid-cols-3 gap-8"><div className="lg:col-span-2"><Latest active={active}/></div><Sidebar/></div></>}
+        {admin ? <Admin onChange={()=>setVer(v=>v+1)}/> : pg ? <Page k={pg}/> : n ? <Article key={n.id} n={n}/> : NEWS.length===0 ? <ExternalNews/> : <><Hero/><VideoRow/><div className="grid lg:grid-cols-3 gap-8"><div className="lg:col-span-2"><Latest active={active}/></div><Sidebar/></div></>}
       </main>
       <footer className="mt-10 bg-neutral-900 text-neutral-400 text-center text-xs py-6">
         <div className="text-white font-black text-lg" style={{fontFamily:"Inter,sans-serif"}}>HT9</div>
