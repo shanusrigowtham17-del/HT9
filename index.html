@@ -281,7 +281,7 @@ function Article({n}){
         <div className="mt-4 flex items-center gap-3 text-xs text-neutral-500 border-y border-neutral-200 dark:border-neutral-800 py-3">
           <div className="w-8 h-8 rounded-full bg-red-600 text-white font-black flex items-center justify-center text-[11px]" style={{fontFamily:"Inter,sans-serif"}}>HT9</div>
           <div><div className="font-semibold text-neutral-800 dark:text-neutral-200">{L("HT9 డెస్క్")}</div>
-            <time dateTime="2026-10-21T09:30:00+05:30">{new Date("2026-10-21T09:30:00+05:30").toLocaleDateString(LANG==="te"?"te-IN":LANG==="hi"?"hi-IN":"en-IN",{dateStyle:"long"})}</time> · {n.time}</div>
+            {n.time}</div>
         </div>
         <figure className="mt-5">
           <Thumb cat={n.cat} img={n.img} className="aspect-video rounded-xl"/>
@@ -304,11 +304,7 @@ function Article({n}){
         {n.v && <Video id={n.v} title={n.t}/>}
 
         <div itemProp="articleBody" className="mt-6 space-y-5 text-[17px] leading-8">
-          {n.custom ? (n.d||"").split("\n").filter(Boolean).map((p,i)=><p key={i}>{p}</p>) : <>
-          <p>{BODY[0]}</p>
-          <p>{BODY[1]}</p>
-          <blockquote className="border-l-4 border-red-600 pl-4 py-1 text-lg font-semibold italic text-neutral-700 dark:text-neutral-300">“{BODY[2]}”<footer className="text-xs not-italic font-normal text-neutral-500 mt-1">— {L("అధికారి")}</footer></blockquote>
-          <p>{BODY[3]}</p></>}
+          {(n.d||"").split("\n").filter(Boolean).map((p,i)=><p key={i}>{p}</p>)}
           {(n.corrections||[]).length>0 && <div className="border-l-4 border-amber-500 bg-amber-50 dark:bg-amber-950/40 p-3 text-sm space-y-1">{n.corrections.map((c,i)=><div key={i}><b>✏️ {L("సవరణ")} · {new Date(c.at).toLocaleDateString()}:</b> {c.note}</div>)}</div>}
           {(n.tags||[]).length>0 && <div className="flex flex-wrap gap-2 pt-2">{n.tags.map(t=><span key={t} className="text-xs bg-neutral-100 dark:bg-neutral-800 px-2.5 py-1 rounded-full">#{t}</span>)}</div>}
         </div>
@@ -682,7 +678,7 @@ function App(){
       document.title = n.t+" | HT9";
       setMeta("description",d); setMeta("og:title",n.t,"property"); setMeta("og:description",d,"property"); setMeta("og:type","article","property"); setMeta("twitter:card","summary_large_image");
       if(!ld){ ld=document.createElement("script"); ld.id="ld"; ld.type="application/ld+json"; document.head.appendChild(ld); }
-      ld.textContent = JSON.stringify({"@context":"https://schema.org","@type":"NewsArticle",headline:n.t,description:d,datePublished:"2026-10-21T09:30:00+05:30",inLanguage:LANG,articleSection:n.cat,author:{"@type":"Organization",name:"HT9"},publisher:{"@type":"Organization",name:"Hyderabad Times 9"}});
+      ld.textContent = JSON.stringify({"@context":"https://schema.org","@type":"NewsArticle",headline:n.t,description:d,inLanguage:LANG,articleSection:n.cat,author:{"@type":"Organization",name:"HT9"},publisher:{"@type":"Organization",name:"Hyderabad Times 9"}});
     } else {
       document.title = "Hyderabad Times 9 - HT9";
       setMeta("description","హైదరాబాద్, తెలంగాణ తాజా తెలుగు వార్తలు: క్రైమ్, రాజకీయాలు, వైరల్, వినోదం — HT9");
