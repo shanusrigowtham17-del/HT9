@@ -1,0 +1,39 @@
+name: Refresh YouTube Videos
+
+on:
+  schedule:
+    # Every 3 days at 00:30 UTC (06:00 AM IST)
+    - cron: "30 0 */3 * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  refresh-youtube:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Update youtube-videos.json (FIFO max 3)
+        env:
+          YT_CHANNEL_ID: ${{ secrets.YT_CHANNEL_ID }}
+        run: python scripts/update_youtube_videos.py
+
+      - name: Commit and push if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add youtube-videos.json
+          if git diff --staged --quiet; then
+            echo "No changes to youtube-videos.json"
+            exit 0
+          fi
+          git commit -m "chore: refresh YouTube videos (3-item FIFO)"
+          git push
