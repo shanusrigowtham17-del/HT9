@@ -154,24 +154,98 @@ const SEEDTR = {
   11:{hi:{t:"स्थानीय निकाय चुनावों पर दलों की रणनीति: जमीनी स्तर पर हलचल"},en:{t:"Parties' strategies for local body polls: activity heats up on the ground"}},
   12:{hi:{t:"हैदराबादी बिरयानी का रिकॉर्ड: एक दिन में एक लाख ऑर्डर"},en:{t:"Hyderabadi biryani record: one lakh orders in a single day"}}
 };
-function loc(a){ a=a.filter(n=>n.st!=="draft" && (LANG===(n.sourceLang||"te") || ((n.tr&&n.tr[LANG]&&n.tr[LANG].t)||(SEEDTR[n.id]&&SEEDTR[n.id][LANG]&&SEEDTR[n.id][LANG].t)))).slice().sort((x,y)=>{const isDemo=n=>!!n.demo&&/^(డెమో:|डेमो:|demo:)/i.test(n.t||"");return Number(isDemo(x))-Number(isDemo(y))+(isDemo(x)===isDemo(y)?(Number(!!y.hero)-Number(!!x.hero)):0)}); return a.map(n=>{
-  const tr = (n.tr&&n.tr[LANG]&&n.tr[LANG].t) ? n.tr[LANG] : ((SEEDTR[n.id]&&SEEDTR[n.id][LANG])||{});
-  let tm = n.time; const m = /^(\d+) (నిమిషాల|గంటల)/.exec(n.time||"");
-  if(LANG!=="te"){ if(m) tm = LANG==="hi" ? m[1]+" "+(m[2]==="గంటల"?"घंटे":"मिनट")+" पहले" : m[1]+(m[2]==="గంటల"?" hours":" min")+" ago"; else if(n.time==="ఇప్పుడే") tm = LANG==="hi"?"अभी":"Just now"; }
-  return {...n, ck:n.cat, cat:(UI[n.cat]&&UI[n.cat][LANG])||n.cat, t0:n.t, d0:n.d, t:tr.t||n.t, d:tr.d||((n.sourceLang||"te")===LANG?n.d:""), tl:LANG!==(n.sourceLang||"te")&&!tr.t, time:tm};
-}); }
-const jget = (k,d) => { try{ return JSON.parse(localStorage.getItem(k))||d; }catch(e){ return d; } };
-const jset = (k,v) => { try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} };
-const track = (id,fn) => { const s=jget("ht9_stats_v1",{}); s[id]=s[id]||{v:0,rs:0,rc:0,rx:{}}; fn(s[id]); jset("ht9_stats_v1",s); };
-let RAW = loadNews(), LANG = (()=>{ try{ return localStorage.getItem("ht9_lang")||"te"; }catch(e){ return "te"; } })(), NEWS = [];
-NEWS = loc(RAW);
+const trFailUntil = new Map();
 
-const imgCls = item => "absolute inset-0 w-full h-full " + (item?.imgFit==="contain"?"object-contain":"object-cover");
-const imgSty = item => {
-  const pos = item?.imgPos==="top"?"50% 15%":item?.imgPos==="bottom"?"50% 85%":"50% 50%";
-  const z = Number(item?.imgZoom)||100;
-  return {objectPosition:pos, transform:z>100?`scale(${z/100})`:undefined, transformOrigin:pos};
-};
+async function fetchAutoTr(text, fromLang, toLang) {
+  const chunks = splitForTranslate(text);
+  if (!chunks.length || fromLang === toLang) return "";
+  const parts = [];
+  for (const chunk of chunks) {
+    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(chunk)}&langpair=${fromLang}|${toLang}`;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 10000);
+    let res;
+    try {
+      res = await fetch(url, { signal: ctrl.signal });
+    } finally {
+      clearTimeout(timer);
+    }
+    if (!res.ok) return "";
+    const data = await res.json();
+    if (data?.responseStatus && Number(data.responseStatus) !== 200) return "";
+    const out = (data?.responseData?.translatedText || "").trim();
+    if (!out || /MYMEMORY WARNING/i.test(out) || out === chunk.trim()) return "";
+    parts.push(out);
+  }
+  return parts.join(" ");
+}
+
+function queueStoryTranslation(n, targetLang) {
+  if (!n || n.st === "draft") return;
+  const src = n.sourceLang || "te";
+  if (src === targetLang) return;
+  if (n.trEdited?.[targetLang] || n.tr?.[targetLang]?.t || SEEDTR[n.id]?.[targetLang]?.t) return;
+
+  const key = `${n.id}:${src}:${targetLang}`;
+  if (trCache[key]?.t || trPending.has(key)) return;
+  if ((trFailUntil.get(key) || 0) > Date.now()) return;
+  trPending.add(key);
+
+  (async () => {
+    try {
+      const sourceTitle = n.t0 || n.t || "";
+      const sourceBody = n.d0 || n.d || "";
+      const t = await fetchAutoTr(sourceTitle, src, targetLang);
+      const d = sourceBody ? await fetchAutoTr(sourceBody, src, targetLang) : "";
+      if (!t || (sourceBody && !d)) {
+        trFailUntil.set(key, Date.now() + 10 * 60 * 1000);
+        return;
+      }
+      trCache[key] = { t, d, auto: true };
+      persistTrCache();
+      NEWS = loc(RAW);
+      window.dispatchEvent(new Event("ht9-news"));
+    } catch (e) {
+      trFailUntil.set(key, Date.now() + 10 * 60 * 1000);
+      console.warn("Auto-translate skipped:", e?.message || e);
+    } finally {
+      trPending.delete(key);
+    }
+  })();
+}
+function loc(a) {
+  a = a
+    .filter(n => n.st !== "draft")
+    .slice()
+    .sort((x, y) => {
+      const isDemo = n => !!n.demo && /^(డెమో:|डेमो:|demo:)/i.test(n.t || "");
+      return Number(isDemo(x)) - Number(isDemo(y)) + (isDemo(x) === isDemo(y) ? (Number(!!y.hero) - Number(!!x.hero)) : 0);
+    });
+
+  return a.map(n => {
+    const src = n.sourceLang || "te";
+    const tr = getCachedStoryTr(n, LANG) || {};
+    let tm = n.time;
+    const m = /^(\d+) (నిమిషాల|గంటల)/.exec(n.time || "");
+    if (LANG !== "te") {
+      if (m) tm = LANG === "hi" ? m[1] + " " + (m[2] === "గంటల" ? "घंटे" : "मिनट") + " पहले" : m[1] + (m[2] === "గంటల" ? " hours" : " min") + " ago";
+      else if (n.time === "ఇప్పుడే") tm = LANG === "hi" ? "अभी" : "Just now";
+    }
+    const hasManualOrSeed = !!(n.tr?.[LANG]?.t || SEEDTR[n.id]?.[LANG]?.t);
+    return {
+      ...n,
+      ck: n.cat,
+      cat: (UI[n.cat] && UI[n.cat][LANG]) || n.cat,
+      t0: n.t,
+      d0: n.d,
+      t: tr.t || n.t,
+      d: tr.d || (src === LANG ? n.d : ""),
+      autoTranslated: !!tr.auto && !hasManualOrSeed,
+      tl: src !== LANG && !tr.t && !hasManualOrSeed,
+      time: tm,
+    };
+  });
+}
 function Thumb({cat,img,item,className=""}){
   const [bad,setBad] = useState(false);
   const st = STYLE[cat] || ["from-rose-600 to-orange-500","📰"];
@@ -347,6 +421,9 @@ function Video({id,title}){
 }
 
 function Article({n}){
+  React.useEffect(() => {
+  if (n?.tl) queueStoryTranslation(n, LANG);
+}, [n?.id, n?.tl, LANG]);
   const BODY = BODYS[LANG];
   React.useEffect(()=>{ track(n.id,s=>{ s.v++; }); },[]);
   const [saved,setSaved] = useState(()=>jget("ht9_saved_v1",[]).includes(n.id));
@@ -856,6 +933,42 @@ function PasswordSettings({onBack}){
       </form>
     </section>
   );
+}
+const HT9_BUCKET = "ht9-images";
+const HT9_PUBLIC_PREFIX = `${SUPABASE_URL}/storage/v1/object/public/${HT9_BUCKET}/`;
+
+function storagePathFromUrl(url) {
+  if (!url || typeof url !== "string") return null;
+  const clean = url.split("?")[0];
+  if (!clean.startsWith(HT9_PUBLIC_PREFIX)) return null;
+  return decodeURIComponent(clean.slice(HT9_PUBLIC_PREFIX.length));
+}
+async function deleteReplacedStorageImage(oldUrl, newUrl, excludeStoryId = null) {
+  if (!db) return;
+  const oldPath = storagePathFromUrl(oldUrl);
+  const newPath = storagePathFromUrl(newUrl);
+  if (!oldPath || oldPath === newPath) return;
+
+  const inNews = (RAW || []).some(
+    (n) => n.id != null && String(n.id) !== String(excludeStoryId) && storagePathFromUrl(n.img) === oldPath
+  );
+  if (inNews) return;
+
+  const { data: overrides, error: overrideErr } = await db
+    .from("ht9_feed_overrides")
+    .select("image_url")
+    .eq("image_url", oldUrl)
+    .limit(1);
+
+  if (overrideErr) {
+    console.warn("Skipping image delete, override check failed:", overrideErr.message);
+    return; // fail closed
+  }
+  if (overrides && overrides.length) return;
+
+  const { error } = await db.storage.from(HT9_BUCKET).remove([oldPath]);
+  if (error) console.warn("Could not delete old image:", error.message);
+}
 }
 function Admin({onChange,active}){
   const [ok,setOk] = useState(false);
