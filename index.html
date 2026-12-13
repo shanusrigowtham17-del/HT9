@@ -1115,7 +1115,6 @@ function App(){
         <div className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1">{[["about",X("మా గురించి","हमारे बारे में","About")],["contact",X("సంప్రదించండి","संपर्क","Contact")],["privacy",X("ప్రైవసీ","गोपनीयता","Privacy")],["terms",X("నిబంధనలు","शर्तें","Terms")],["tip",X("వార్త పంపండి","खबर भेजें","Send a tip")]].map(([h,l])=><a key={h} href={"#"+h} className="hover:text-white">{l}</a>)}</div>
         <div className="mt-4 flex flex-wrap justify-center gap-4 text-sm text-white">{[["WhatsApp",SOCIAL.wa],["YouTube",SOCIAL.yt],["Instagram",SOCIAL.ig],["Facebook",SOCIAL.fb]].map(([label,url])=><a key={label} href={url} target="_blank" rel="noopener noreferrer" className="hover:underline">{label} ↗</a>)}</div>
         <a href="#advertise" className="inline-block mt-3 hover:text-white underline">{X("మాతో ప్రకటన ఇవ్వండి","हमारे साथ विज्ञापन दें","Advertise With Us")}</a><br/>
-        <a href="#admin" className="inline-block mt-1 opacity-50 hover:opacity-100 underline">Admin</a>
         <div className="mt-1">© 2026 {SITE.brand?.titleTe||"హైదరాబాద్ టైమ్స్ 9"}. అన్ని హక్కులు ప్రత్యేకించబడ్డాయి.</div>
       </footer>
     </div>
