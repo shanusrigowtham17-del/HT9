@@ -75,6 +75,23 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 <script type="text/babel">
 const { useState } = React;
 
+const jget = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
+const jset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const track = (id, fn) => { const s = jget("ht9_stats_v1", {}); const cur = s[id] || { v: 0, rs: 0, rc: 0, rx: {} }; fn(cur); s[id] = cur; jset("ht9_stats_v1", s); };
+let LANG = "te";
+try { const savedLang = localStorage.getItem("ht9_lang"); if (["te", "hi", "en"].includes(savedLang)) LANG = savedLang; } catch (e) {}
+let RAW = [];
+let NEWS = [];
+
+const imgCls = item => `absolute inset-0 w-full h-full ${item?.imgFit === "contain" ? "object-contain" : "object-cover"}`;
+const imgSty = item => {
+  const pos = item?.imgPos === "top" ? "center top" : item?.imgPos === "bottom" ? "center bottom" : "center center";
+  const zoom = Number(item?.imgZoom) || 100;
+  return zoom !== 100
+    ? { objectPosition: pos, transform: `scale(${zoom / 100})`, transformOrigin: pos }
+    : { objectPosition: pos };
+};
+
 const ADMIN_HASH = "#_proprieter";
 const CATS = ["హైదరాబాద్","తెలంగాణ","జాతీయం","అంతర్జాతీయం","వైరల్","క్రైమ్","రాజకీయాలు","వినోదం","సినిమా","క్రీడలు","ఉద్యోగాలు / విద్య","వ్యాపారం / బంగారం ధరలు"];
 const STYLE = {
@@ -91,20 +108,6 @@ const STYLE = {
   "ఉద్యోగాలు / విద్య":["from-indigo-600 to-violet-500","🎓"],
   "వ్యాపారం / బంగారం ధరలు":["from-amber-600 to-yellow-500","📈"],
 };
-const SEED = [
-  {id:1,v:"jNQXAC9IVRw",cat:"హైదరాబాద్",t:"హైదరాబాద్‌లో భారీ వర్షం: లోతట్టు ప్రాంతాలు జలమయం, నగరంలో ట్రాఫిక్ స్తంభన",d:"గత రెండు గంటలుగా కురుస్తున్న వర్షానికి నగరంలోని పలు కాలనీల్లో రోడ్లపైకి నీరు చేరింది. అధికారులు అప్రమత్తంగా ఉండాలని సూచించారు.",time:"30 నిమిషాల క్రితం"},
-  {id:2,cat:"తెలంగాణ",t:"రైతు భరోసా నిధులు విడుదల: రాష్ట్రవ్యాప్తంగా లక్షలాది రైతులకు లబ్ధి",time:"1 గంట క్రితం"},
-  {id:3,cat:"రాజకీయాలు",t:"అసెంబ్లీ సమావేశాలు నవంబర్‌లో: కీలక బిల్లులు సిద్ధం చేస్తున్న ప్రభుత్వం",time:"2 గంటల క్రితం"},
-  {id:4,cat:"క్రైమ్",t:"సైబర్ మోసాల ముఠా అరెస్ట్: రూ. 5 కోట్లు స్వాధీనం",time:"3 గంటల క్రితం"},
-  {id:5,v:"jNQXAC9IVRw",cat:"వైరల్",t:"సోషల్ మీడియాలో వైరల్: చార్మినార్ వద్ద యువకుడి డ్యాన్స్ వీడియో",time:"4 గంటల క్రితం"},
-  {id:6,cat:"వినోదం",t:"టాలీవుడ్‌లో కొత్త సినిమా ప్రకటన: ఫస్ట్ లుక్ విడుదల",time:"5 గంటల క్రితం"},
-  {id:7,cat:"హైదరాబాద్",t:"మెట్రో రెండో దశ పనులు వేగవంతం: కొత్త మార్గాలకు ఆమోదం",time:"6 గంటల క్రితం"},
-  {id:8,cat:"తెలంగాణ",t:"ఇంటర్ పరీక్షల షెడ్యూల్ విడుదల: మార్చిలో ప్రారంభం",time:"7 గంటల క్రితం"},
-  {id:9,cat:"క్రైమ్",t:"జాతీయ రహదారిపై రోడ్డు ప్రమాదం: ముగ్గురికి గాయాలు",time:"8 గంటల క్రితం"},
-  {id:10,cat:"వినోదం",t:"ఓటీటీలో ఈ వారం విడుదలయ్యే సినిమాలు, వెబ్ సిరీస్‌లు ఇవే",time:"9 గంటల క్రితం"},
-  {id:11,cat:"రాజకీయాలు",t:"స్థానిక సంస్థల ఎన్నికలపై పార్టీల వ్యూహాలు: క్షేత్రస్థాయిలో హడావుడి",time:"10 గంటల క్రితం"},
-  {id:12,cat:"వైరల్",t:"హైదరాబాదీ బిర్యానీ రికార్డు: ఒకే రోజులో లక్ష ఆర్డర్లు",time:"11 గంటల క్రితం"},
-];
 
 // Set these two public values from Supabase Project Settings > API.
 const SUPABASE_URL = "https://eycllkanuhwugoylivcb.supabase.co";
@@ -116,7 +119,7 @@ async function refreshNews(){
   if(!db) return;
   const {data,error} = await db.from("ht9_news").select("id,data").order("id",{ascending:false});
   if(error) throw error;
-  RAW=(data||[]).map(row=>({...row.data,id:Number(row.id)})); NEWS=loc(RAW);
+  RAW=(data||[]).map(row=>({...row.data,id:Number(row.id)})); NEWS=loc(RAW); queueAllTranslations();
   window.dispatchEvent(new Event("ht9-news"));
 }
 async function saveNews(list){
@@ -140,21 +143,41 @@ const UI = {
 };
 const L = s => (UI[s]&&UI[s][LANG])||s;
 CATS.forEach(c=>["hi","en"].forEach(l=>{ STYLE[UI[c][l]]=STYLE[c]; }));
-const SEEDTR = {
-  1:{hi:{t:"हैदराबाद में भारी बारिश: निचले इलाके जलमग्न, शहर में ट्रैफिक जाम",d:"पिछले दो घंटों से हो रही बारिश के कारण शहर की कई कॉलोनियों की सड़कों पर पानी भर गया है। अधिकारियों ने सतर्क रहने की सलाह दी है।"},en:{t:"Heavy rain in Hyderabad: low-lying areas flooded, traffic gridlocked across the city",d:"Rain over the past two hours has waterlogged roads in several colonies. Officials have urged residents to stay alert."}},
-  2:{hi:{t:"रायथु भरोसा राशि जारी: राज्यभर के लाखों किसानों को लाभ"},en:{t:"Rythu Bharosa funds released: lakhs of farmers across the state benefit"}},
-  3:{hi:{t:"विधानसभा सत्र नवंबर में: सरकार ने अहम विधेयक तैयार किए"},en:{t:"Assembly session in November: government readies key bills"}},
-  4:{hi:{t:"साइबर ठगी गिरोह गिरफ्तार: ₹5 करोड़ जब्त"},en:{t:"Cyber fraud gang arrested: ₹5 crore seized"}},
-  5:{hi:{t:"सोशल मीडिया पर वायरल: चारमीनार के पास युवक का डांस वीडियो"},en:{t:"Viral on social media: young man's dance video near Charminar"}},
-  6:{hi:{t:"टॉलीवुड में नई फिल्म की घोषणा: फर्स्ट लुक जारी"},en:{t:"New Tollywood film announced: first look released"}},
-  7:{hi:{t:"मेट्रो दूसरे चरण का काम तेज: नए रूटों को मंजूरी"},en:{t:"Metro Phase 2 works speed up: new routes approved"}},
-  8:{hi:{t:"इंटर परीक्षाओं का शेड्यूल जारी: मार्च में शुरू"},en:{t:"Inter exam schedule released: exams begin in March"}},
-  9:{hi:{t:"राष्ट्रीय राजमार्ग पर सड़क हादसा: तीन घायल"},en:{t:"Road accident on national highway: three injured"}},
-  10:{hi:{t:"इस सप्ताह OTT पर आने वाली फिल्में और वेब सीरीज़"},en:{t:"Movies and web series releasing on OTT this week"}},
-  11:{hi:{t:"स्थानीय निकाय चुनावों पर दलों की रणनीति: जमीनी स्तर पर हलचल"},en:{t:"Parties' strategies for local body polls: activity heats up on the ground"}},
-  12:{hi:{t:"हैदराबादी बिरयानी का रिकॉर्ड: एक दिन में एक लाख ऑर्डर"},en:{t:"Hyderabadi biryani record: one lakh orders in a single day"}}
-};
+
+const TR_CACHE_KEY = "ht9_tr_cache_v2";
+const TR_MAX_ENTRIES = 400;
+const TR_CONCURRENCY = 2;
+const trCache = jget(TR_CACHE_KEY, {});
+const trPending = new Set();
 const trFailUntil = new Map();
+const trQueue = [];
+let trActive = 0, trTimer = null;
+
+const hashStr = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+const trKey = (n, lang) => `${n.id}:${n.sourceLang || "te"}:${lang}:${hashStr((n.t0 || n.t || "") + "|" + (n.d0 || n.d || ""))}`;
+
+function persistTrCache() {
+  const keys = Object.keys(trCache);
+  if (keys.length > TR_MAX_ENTRIES) for (const k of keys.slice(0, keys.length - TR_MAX_ENTRIES)) delete trCache[k];
+  jset(TR_CACHE_KEY, trCache);
+}
+
+function splitForTranslate(text, limit = 450) {
+  const clean = (text || "").trim();
+  if (!clean) return [];
+  const chunks = [];
+  let start = 0;
+  while (start < clean.length) {
+    let end = Math.min(start + limit, clean.length);
+    if (end < clean.length) {
+      const cut = Math.max(clean.lastIndexOf(". ", end), clean.lastIndexOf("।", end), clean.lastIndexOf("\n", end), clean.lastIndexOf(" ", end));
+      if (cut > start + 80) end = cut + 1;
+    }
+    chunks.push(clean.slice(start, end).trim());
+    start = end;
+  }
+  return chunks.filter(Boolean);
+}
 
 async function fetchAutoTr(text, fromLang, toLang) {
   const chunks = splitForTranslate(text);
@@ -165,11 +188,7 @@ async function fetchAutoTr(text, fromLang, toLang) {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 10000);
     let res;
-    try {
-      res = await fetch(url, { signal: ctrl.signal });
-    } finally {
-      clearTimeout(timer);
-    }
+    try { res = await fetch(url, { signal: ctrl.signal }); } finally { clearTimeout(timer); }
     if (!res.ok) return "";
     const data = await res.json();
     if (data?.responseStatus && Number(data.responseStatus) !== 200) return "";
@@ -180,48 +199,66 @@ async function fetchAutoTr(text, fromLang, toLang) {
   return parts.join(" ");
 }
 
-function queueStoryTranslation(n, targetLang) {
+function getCachedStoryTr(n, targetLang) {
+  const src = n.sourceLang || "te";
+  if (src === targetLang) return null;
+  if (n.tr?.[targetLang]?.t) return n.tr[targetLang];
+  return trCache[trKey(n, targetLang)] || null;
+}
+
+function scheduleNewsRebuild() {
+  clearTimeout(trTimer);
+  trTimer = setTimeout(() => { NEWS = loc(RAW); window.dispatchEvent(new Event("ht9-news")); }, 250);
+}
+
+function runTrQueue() {
+  while (trActive < TR_CONCURRENCY && trQueue.length) {
+    const job = trQueue.shift();
+    trActive++;
+    job().finally(() => { trActive--; runTrQueue(); });
+  }
+}
+
+function clearTrQueue() {
+  while (trQueue.length) {
+    const job = trQueue.shift();
+    if (job.key) trPending.delete(job.key);
+  }
+}
+
+function queueStoryTranslation(n, targetLang, includeBody = false) {
   if (!n || n.st === "draft") return;
   const src = n.sourceLang || "te";
-  if (src === targetLang) return;
-  if (n.trEdited?.[targetLang] || n.tr?.[targetLang]?.t || SEEDTR[n.id]?.[targetLang]?.t) return;
-
-  const key = `${n.id}:${src}:${targetLang}`;
-  if (trCache[key]?.t || trPending.has(key)) return;
-  if ((trFailUntil.get(key) || 0) > Date.now()) return;
+  if (src === targetLang || n.tr?.[targetLang]?.t) return;
+  const key = trKey(n, targetLang);
+  const cached = trCache[key];
+  if (cached?.t && (!includeBody || cached.d || !(n.d0 || n.d))) return;
+  if (trPending.has(key) || (trFailUntil.get(key) || 0) > Date.now()) return;
   trPending.add(key);
-
-  (async () => {
+  const title = n.t0 || n.t || "", body = includeBody ? (n.d0 || n.d || "") : "";
+  const job = async () => {
     try {
-      const sourceTitle = n.t0 || n.t || "";
-      const sourceBody = n.d0 || n.d || "";
-      const t = await fetchAutoTr(sourceTitle, src, targetLang);
-      const d = sourceBody ? await fetchAutoTr(sourceBody, src, targetLang) : "";
-      if (!t || (sourceBody && !d)) {
-        trFailUntil.set(key, Date.now() + 10 * 60 * 1000);
-        return;
-      }
+      const t = cached?.t || await fetchAutoTr(title, src, targetLang);
+      if (!t) { trFailUntil.set(key, Date.now() + 10 * 60 * 1000); return; }
+      const d = body ? await fetchAutoTr(body, src, targetLang) : (cached?.d || "");
       trCache[key] = { t, d, auto: true };
       persistTrCache();
-      NEWS = loc(RAW);
-      window.dispatchEvent(new Event("ht9-news"));
+      scheduleNewsRebuild();
     } catch (e) {
       trFailUntil.set(key, Date.now() + 10 * 60 * 1000);
       console.warn("Auto-translate skipped:", e?.message || e);
     } finally {
       trPending.delete(key);
     }
-  })();
+  };
+  job.key = key;
+  trQueue.push(job);
+  runTrQueue();
 }
-function loc(a) {
-  a = a
-    .filter(n => n.st !== "draft")
-    .slice()
-    .sort((x, y) => {
-      const isDemo = n => !!n.demo && /^(డెమో:|डेमो:|demo:)/i.test(n.t || "");
-      return Number(isDemo(x)) - Number(isDemo(y)) + (isDemo(x) === isDemo(y) ? (Number(!!y.hero) - Number(!!x.hero)) : 0);
-    });
+const queueAllTranslations = () => RAW.slice(0, 12).forEach(n => queueStoryTranslation(n, LANG, false));
 
+function loc(a) {
+  a = a.filter(n => n.st !== "draft").slice().sort((x, y) => Number(!!y.hero) - Number(!!x.hero));
   return a.map(n => {
     const src = n.sourceLang || "te";
     const tr = getCachedStoryTr(n, LANG) || {};
@@ -231,7 +268,6 @@ function loc(a) {
       if (m) tm = LANG === "hi" ? m[1] + " " + (m[2] === "గంటల" ? "घंटे" : "मिनट") + " पहले" : m[1] + (m[2] === "గంటల" ? " hours" : " min") + " ago";
       else if (n.time === "ఇప్పుడే") tm = LANG === "hi" ? "अभी" : "Just now";
     }
-    const hasManualOrSeed = !!(n.tr?.[LANG]?.t || SEEDTR[n.id]?.[LANG]?.t);
     return {
       ...n,
       ck: n.cat,
@@ -239,13 +275,15 @@ function loc(a) {
       t0: n.t,
       d0: n.d,
       t: tr.t || n.t,
-      d: tr.d || (src === LANG ? n.d : ""),
-      autoTranslated: !!tr.auto && !hasManualOrSeed,
-      tl: src !== LANG && !tr.t && !hasManualOrSeed,
+      d: tr.d || n.d,
+      autoTranslated: !!tr.auto,
+      tl: src !== LANG && !tr.t,
+      bodyMissing: src !== LANG && !!n.d && !tr.d,
       time: tm,
     };
   });
 }
+
 function Thumb({cat,img,item,className=""}){
   const [bad,setBad] = useState(false);
   const st = STYLE[cat] || ["from-rose-600 to-orange-500","📰"];
@@ -274,7 +312,7 @@ function matchesNewsLanguage(item){ return (item.language || "en") === LANG; }
 function translatedHeadline(item){ return item.title || item.t || ""; }
 function useFeedOverrides(){
  const [state,setState]=useState({items:[],ready:false,error:false});
- React.useEffect(()=>{let alive=true;const load=async()=>{try{if(!db)throw Error("Database unavailable");let rows=[];for(let offset=0;;offset+=1000){const {data,error}=await db.from("ht9_feed_overrides").select("source_url,source_language,headline,body,hidden,original_title,image_url").order("source_url").order("source_language").range(offset,offset+999);if(error)throw error;rows=rows.concat(data||[]);if(!data||data.length<1000)break}if(alive)setState({items:rows,ready:true,error:false})}catch(e){if(alive)setState({items:[],ready:true,error:true})}};load();const timer=setInterval(load,60000);window.addEventListener("ht9-feed-overrides",load);return ()=>{alive=false;clearInterval(timer);window.removeEventListener("ht9-feed-overrides",load)}},[]);
+ React.useEffect(()=>{let alive=true;const load=async()=>{try{if(!db)throw Error("Database unavailable");let rows=[];for(let offset=0;;offset+=1000){const {data,error}=await db.from("ht9_feed_overrides").select("source_url,source_language,headline,body,hidden,original_title,image_url").order("source_url").order("source_language").range(offset,offset+999);if(error)throw error;rows=rows.concat(data||[]);if(!data||data.length<1000)break}if(alive)setState({items:rows,ready:true,error:false})}catch(e){if(alive)setState({items:[],ready:true,error:true})}};load();window.addEventListener("ht9-feed-overrides",load);return ()=>{alive=false;window.removeEventListener("ht9-feed-overrides",load)}},[]);
  return state;
 }
 function applyFeedOverrides(items,overrides,includeHidden=false){
@@ -390,15 +428,6 @@ function Latest({active,onEdit}){
   );
 }
 
-const BODY = [
-  "హైదరాబాద్: ఈ ఘటనపై అధికారులు తక్షణమే స్పందించి చర్యలు చేపట్టారు. సంబంధిత శాఖల సిబ్బంది క్షేత్రస్థాయిలో పరిస్థితిని సమీక్షిస్తున్నారని అధికారులు తెలిపారు.",
-  "స్థానికుల కథనం ప్రకారం, గత కొన్ని రోజులుగా ఈ అంశం చర్చనీయాంశంగా మారింది. దీనిపై ప్రజల నుంచి విస్తృత స్పందన వస్తోంది. సోషల్ మీడియాలో కూడా ఈ వార్త వేగంగా వ్యాపిస్తోంది.",
-  "ప్రజల భద్రత, సౌకర్యమే మా మొదటి ప్రాధాన్యం. అవసరమైన అన్ని చర్యలు తీసుకుంటాం.",
-  "పూర్తి వివరాలు ఇంకా తెలియాల్సి ఉందని, ఈ విషయంలో తదుపరి అప్‌డేట్‌లను HT9 ఎప్పటికప్పుడు అందిస్తుందని అధికారులు పేర్కొన్నారు."
-];
-const BODYS = {te:BODY,
-  hi:["हैदराबाद: इस घटना पर अधिकारियों ने तुरंत कार्रवाई शुरू की। संबंधित विभागों के कर्मचारी मौके पर स्थिति की समीक्षा कर रहे हैं, अधिकारियों ने बताया।","स्थानीय लोगों के अनुसार, पिछले कुछ दिनों से यह मुद्दा चर्चा का विषय बना हुआ है। इस पर जनता से व्यापक प्रतिक्रिया मिल रही है और सोशल मीडिया पर भी यह खबर तेज़ी से फैल रही है।","जनता की सुरक्षा और सुविधा हमारी पहली प्राथमिकता है। ज़रूरी सभी कदम उठाए जाएंगे।","पूरी जानकारी आना बाकी है। इस मामले में आगे की अपडेट HT9 समय-समय पर देता रहेगा, अधिकारियों ने कहा।"],
-  en:["Hyderabad: Officials responded immediately and began taking action on the incident. Staff from the departments concerned are reviewing the situation on the ground, officials said.","According to locals, the issue has been a talking point for the past few days. Public response has been widespread, and the news is spreading fast on social media too.","Public safety and convenience are our top priority. We will take all necessary steps.","Full details are awaited. HT9 will keep providing further updates on the matter, officials said."]};
 const descOf = n => n.d || (n.t + " — " + L("పూర్తి వివరాలు HT9 లో చదవండి."));
 const setMeta = (k,v,attr="name") => { let e=document.head.querySelector(`meta[${attr}="${k}"]`); if(!e){e=document.createElement("meta");e.setAttribute(attr,k);document.head.appendChild(e)} e.setAttribute("content",v); };
 const goto = id => { try { location.hash = id ? "news-"+id : ""; } catch(e){} };
@@ -422,9 +451,8 @@ function Video({id,title}){
 
 function Article({n}){
   React.useEffect(() => {
-  if (n?.tl) queueStoryTranslation(n, LANG);
-}, [n?.id, n?.tl, LANG]);
-  const BODY = BODYS[LANG];
+    if (n?.tl || n?.bodyMissing) queueStoryTranslation(n, LANG, true);
+  }, [n?.id, n?.tl, n?.bodyMissing, LANG]);
   React.useEffect(()=>{ track(n.id,s=>{ s.v++; }); },[]);
   const [saved,setSaved] = useState(()=>jget("ht9_saved_v1",[]).includes(n.id));
   const toggleSave = () => { let a=jget("ht9_saved_v1",[]); a=a.includes(n.id)?a.filter(x=>x!==n.id):[...a,n.id]; jset("ht9_saved_v1",a); setSaved(!saved); };
@@ -454,7 +482,7 @@ function Article({n}){
         </figure>
 
         <div className="mt-5">
-          {n.tl && <a target="_blank" rel="noopener" href={`https://translate.google.com/?sl=te&tl=${LANG}&text=${enc(n.t0+"\n\n"+(n.d0||""))}&op=translate`} className="mb-3 block text-xs bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 rounded-lg px-3 py-2 underline">🌐 {LANG==="hi"?"यह खबर अभी अनुवादित नहीं है — Google Translate में खोलें":"Not translated yet — open in Google Translate"}</a>}
+          {n.tl && <a target="_blank" rel="noopener" href={`https://translate.google.com/?sl=${n.sourceLang||"te"}&tl=${LANG}&text=${enc(n.t0+"\n\n"+(n.d0||""))}&op=translate`} className="mb-3 block text-xs bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 rounded-lg px-3 py-2 underline">🌐 {LANG==="hi"?"यह खबर अभी अनुवादित नहीं है — Google Translate में खोलें":"Not translated yet — open in Google Translate"}</a>}
           <div className="text-xs font-semibold mb-2 text-neutral-500">{L("షేర్ చేయండి")}</div>
           <div className="flex flex-wrap gap-2">
             <a className={btn+" bg-green-600"} target="_blank" rel="noopener" href={`https://wa.me/?text=${enc(n.t+" "+url)}`}>WhatsApp</a>
@@ -537,7 +565,7 @@ function safeSiteSettings(raw){
 }
 function useSiteSettings(){
  const [settings,setSettings]=useState(SITE_DEFAULTS);
- React.useEffect(()=>{let alive=true;const load=async()=>{if(!db)return;const {data,error}=await db.from("ht9_site_settings").select("data").eq("id",1).maybeSingle();if(!error&&alive)setSettings(safeSiteSettings(data?.data))};load();const timer=setInterval(load,60000);window.addEventListener("ht9-settings",load);return ()=>{alive=false;clearInterval(timer);window.removeEventListener("ht9-settings",load)}},[]);
+ React.useEffect(()=>{let alive=true;const load=async()=>{if(!db)return;const {data,error}=await db.from("ht9_site_settings").select("data").eq("id",1).maybeSingle();if(!error&&alive)setSettings(safeSiteSettings(data?.data))};load();window.addEventListener("ht9-settings",load);return ()=>{alive=false;window.removeEventListener("ht9-settings",load)}},[]);
  return settings;
 }
 
@@ -680,8 +708,7 @@ function Page({k}){
     <div className="max-w-3xl mx-auto"><h1 className="text-3xl font-extrabold">{X(...t)}</h1>
       <div className="mt-5 space-y-4 leading-8 text-[17px]">
         {b.map((p,i)=><p key={i}>{p}</p>)}
-        {k==="contact" && <div className="space-y-2 text-base"><div>✉️ contact@ht9.example</div><a className="block underline text-red-600" href={SOCIAL.ig} target="_blank" rel="noopener">Instagram @hyderabad_times9</a><a href="#tip" className="inline-block mt-2 bg-red-600 text-white px-4 py-2 rounded-lg">{X("వార్త పంపండి","खबर भेजें","Send a news tip")}</a></div>}
-        <p className="text-xs text-neutral-500">(Demo text — replace before launch)</p>
+        {k==="contact" && <div className="space-y-2 text-base"><a className="block underline text-red-600" href={SOCIAL.ig} target="_blank" rel="noopener">Instagram @hyderabad_times9</a><a href="#tip" className="inline-block mt-2 bg-red-600 text-white px-4 py-2 rounded-lg">{X("వార్త పంపండి","खबर भेजें","Send a news tip")}</a></div>}
       </div>
     </div>
   );
@@ -962,13 +989,12 @@ async function deleteReplacedStorageImage(oldUrl, newUrl, excludeStoryId = null)
 
   if (overrideErr) {
     console.warn("Skipping image delete, override check failed:", overrideErr.message);
-    return; // fail closed
+    return;
   }
   if (overrides && overrides.length) return;
 
   const { error } = await db.storage.from(HT9_BUCKET).remove([oldPath]);
   if (error) console.warn("Could not delete old image:", error.message);
-}
 }
 function Admin({onChange,active}){
   const [ok,setOk] = useState(false);
@@ -1002,7 +1028,7 @@ function Admin({onChange,active}){
     await saveSettingsDirect({...SITE,videoSizes:nextSizes});
   };
   const editFeed=item=>{setFeedEdit(item);setFeedTitle(item.title||"");setFeedBody(item.editorBody||"");setFeedImage(item.img||"");setFeedMessage("")};
-  const saveFeed=async(hidden)=>{if(!feedEdit || feedBusy)return;if(!hidden&&!feedTitle.trim()){setFeedMessage("Headline is required.");return}if(feedImage.trim()){try{const u=new URL(feedImage.trim());if(u.protocol!=="https:"||u.username||u.password)throw Error()}catch(e){setFeedMessage("Use a valid HTTPS image URL.");return}}setFeedBusy(true);setFeedMessage("");try{const row={source_url:feedEdit.url,source_language:feedEdit.language||"en",headline:feedTitle.trim(),body:feedBody.trim(),image_url:feedImage.trim(),hidden,original_title:feedEdit.original_title||feedEdit.title,updated_at:new Date().toISOString()};const {error}=await db.from("ht9_feed_overrides").upsert(row,{onConflict:"source_url,source_language"});if(error)throw error;window.dispatchEvent(new Event("ht9-feed-overrides"));setFeedEdit(null)}catch(e){setFeedMessage("Could not save: "+e.message)}finally{setFeedBusy(false)}};
+  const saveFeed=async(hidden)=>{if(!feedEdit || feedBusy)return;if(!hidden&&!feedTitle.trim()){setFeedMessage("Headline is required.");return}if(feedImage.trim()){try{const u=new URL(feedImage.trim());if(u.protocol!=="https:"||u.username||u.password)throw Error()}catch(e){setFeedMessage("Use a valid HTTPS image URL.");return}}setFeedBusy(true);setFeedMessage("");try{const row={source_url:feedEdit.url,source_language:feedEdit.language||"en",headline:feedTitle.trim(),body:feedBody.trim(),image_url:feedImage.trim(),hidden,original_title:feedEdit.original_title||feedEdit.title,updated_at:new Date().toISOString()};const {error}=await db.from("ht9_feed_overrides").upsert(row,{onConflict:"source_url,source_language"});if(error)throw error;if(feedEdit.img && feedEdit.img !== feedImage.trim()){await deleteReplacedStorageImage(feedEdit.img,feedImage.trim(),null);}window.dispatchEvent(new Event("ht9-feed-overrides"));setFeedEdit(null)}catch(e){setFeedMessage("Could not save: "+e.message)}finally{setFeedBusy(false)}};
   const uploadFeedImage=async e=>{const file=e.target.files?.[0];if(!file)return;if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)||file.size>5*1024*1024){setFeedMessage("Choose a JPG, PNG, WebP or GIF image under 5 MB.");return}setFeedBusy(true);setFeedMessage("");try{const cleanFile=await trimTransparentEdges(file);const ext={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif"}[cleanFile.type];const path=crypto.randomUUID()+"."+ext;const {error}=await db.storage.from("ht9-images").upload(path,cleanFile,{contentType:cleanFile.type});if(error)throw error;const {data}=db.storage.from("ht9-images").getPublicUrl(path);setFeedImage(data.publicUrl)}catch(err){setFeedMessage("Image upload failed: "+err.message)}finally{setFeedBusy(false)}};
   const inp = "w-full mt-1 border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 rounded-lg px-3 py-2 text-sm font-normal focus:outline-none focus:ring-2 focus:ring-red-500";
   const lbtn = "px-3 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800";
@@ -1027,13 +1053,13 @@ function Admin({onChange,active}){
     if(f.img.trim()){try{const u=new URL(f.img.trim());if(u.protocol!=="https:"||u.username||u.password)throw Error()}catch(e){setMsg(X("చిత్రానికి సరైన HTTPS లింక్ ఇవ్వండి.","छवि के लिए सही HTTPS लिंक दें।","Enter a valid HTTPS image URL."));return}}
     const old=stories.find(x=>x.id===editId), body={te:f.d.trim(),hi:f.dhi.trim(),en:f.den.trim()};
     const item={...(old||{}),id:editId||Date.now(),cat:f.cat,t:titles[sourceLang],d:body[sourceLang],sourceLang,img:f.img.trim(),imgFit:f.imgFit||"cover",imgPos:f.imgPos||"center",imgZoom:Number(f.imgZoom)||100,v:ytId(f.yt),tags:f.tags.split(",").map(x=>x.trim()).filter(Boolean),st:draftMode?"draft":"pub",hero:old?old.hero:false,brk:old?old.brk:false,custom:!!body[sourceLang],tr:{hi:{t:titles.hi,d:body.hi},en:{t:titles.en,d:body.en}},corrections:[...((old&&old.corrections)||[]),...(f.corr.trim()?[{at:new Date().toISOString(),note:f.corr.trim()}]:[])],time:old?old.time:"ఇప్పుడే"};
-    if(old?.demo&&!/^(డెమో:|डेमो:|demo:)/i.test(item.t))item.demo=false;
     setPublishing(true);setMsg("");
     try {
       if(!db)throw Error("Supabase is not configured.");
       const {data,error}=await db.from("ht9_news").upsert({id:item.id,data:item}).select("id");
       if(error)throw error;
       if(!data?.some(row=>Number(row.id)===item.id))throw Error("The save could not be verified. Please sign in again and retry.");
+      if(old?.img && old.img !== item.img){await deleteReplacedStorageImage(old.img,item.img,item.id);}
       setF(EMPTY);setEditId(null);
       const names={te:"Telugu",hi:"Hindi",en:"English"};
       const languages=Object.keys(titles).filter(k=>titles[k]).map(k=>names[k]).join(", ");
@@ -1149,7 +1175,7 @@ function Admin({onChange,active}){
               <div className="flex flex-col sm:flex-row gap-1.5 text-xs shrink-0">
                 <button className={lbtn} onClick={()=>edit(n)}>{X("ఎడిట్","संपादित करें","Edit")}</button>
                 {del===n.id
-                  ? <button className="px-3 py-1.5 rounded-lg bg-red-600 text-white" onClick={()=>{commit(stories.filter(x=>x.id!==n.id),"తొలగించబడింది");setDel(null);}}>నిజమే?</button>
+                  ? <button className="px-3 py-1.5 rounded-lg bg-red-600 text-white" onClick={async()=>{const ok=await commit(stories.filter(x=>x.id!==n.id),"తొలగించబడింది");if(ok&&n.img)await deleteReplacedStorageImage(n.img,"",n.id);setDel(null);}}>నిజమే?</button>
                   : <button className={lbtn+" text-red-600"} onClick={()=>{setDel(n.id);setTimeout(()=>setDel(null),5000);}}>{X("డిలీట్","हटाएं","Delete")}</button>}
               </div>
             </div>
@@ -1227,7 +1253,7 @@ function ExternalNews({active,onEdit,onEditSection,onToggleMedia,onResizeMedia})
 function App(){
   const settings=useSiteSettings();
   SITE=settings; Object.assign(SOCIAL,settings.social);
-  const [syncStatus,setSyncStatus] = useState(db ? "Connecting…" : "Supabase is not configured. See SETUP.md.");
+  const [syncStatus,setSyncStatus] = useState(db ? "Loading…" : "Supabase is not configured. See SETUP.md.");
   React.useEffect(()=>{
     document.documentElement.style.setProperty("--ht9-accent", settings.ui?.accent || "#dc2626");
     document.documentElement.style.setProperty("--ht9-ticker-speed", (settings.ui?.tickerSpeed || 45) + "s");
@@ -1239,16 +1265,20 @@ function App(){
   },[settings.ui?.accent, settings.ui?.tickerSpeed, settings.ui?.defaultTheme]);
   React.useEffect(()=>{
     if(!db) return;
-    let alive=true, timer;
+    let alive=true, lastLoad=0;
     const update=()=>setVer(v=>v+1);
-    const load=async()=>{try{await refreshNews(); if(alive)setSyncStatus("");}catch(e){if(alive)setSyncStatus("News unavailable: "+e.message);}};
+    const load=async(force=false)=>{
+      if(!force && Date.now()-lastLoad<15000) return;
+      lastLoad=Date.now();
+      try{await refreshNews(); if(alive)setSyncStatus("");}
+      catch(e){if(alive)setSyncStatus("News unavailable: "+e.message);}
+    };
     window.addEventListener("ht9-news",update);
-    const channel=db.channel("ht9-live-news").on("postgres_changes",{event:"*",schema:"public",table:"ht9_news"},()=>{clearTimeout(timer);timer=setTimeout(load,100);}).subscribe(status=>{if(status==="SUBSCRIBED") load(); else if(["CHANNEL_ERROR","TIMED_OUT","CLOSED"].includes(status)){if(alive)setSyncStatus("Live connection interrupted; reconnecting…");}});
-    const {data:{subscription}}=db.auth.onAuthStateChange(()=>setTimeout(load,0));
-    const onVisible=()=>{if(!document.hidden)load();}; document.addEventListener("visibilitychange",onVisible);
-    load();
-    const poll=setInterval(()=>{if(!document.hidden)load();},5000);
-    return ()=>{alive=false;clearInterval(poll);clearTimeout(timer);window.removeEventListener("ht9-news",update);document.removeEventListener("visibilitychange",onVisible);subscription.unsubscribe();db.removeChannel(channel);};
+    const {data:{subscription}}=db.auth.onAuthStateChange(()=>setTimeout(()=>load(true),0));
+    const onVisible=()=>{if(!document.hidden)load(false);};
+    document.addEventListener("visibilitychange",onVisible);
+    load(true);
+    return ()=>{alive=false;window.removeEventListener("ht9-news",update);document.removeEventListener("visibilitychange",onVisible);subscription.unsubscribe();};
   },[]);
   const [active,setActive] = useState(null);
   const [id,setId] = useState(routeId());
@@ -1262,7 +1292,7 @@ function App(){
   const toggleTheme = () => { const next=theme==="dark"?"light":"dark"; setTheme(next); try{ localStorage.setItem("ht9_theme",next); }catch(e){} };
   React.useEffect(()=>{ document.documentElement.style.fontSize=fs+"px"; jset("ht9_fs",fs); },[fs]);
   React.useEffect(()=>{ document.documentElement.classList.toggle("dark",theme==="dark"); },[theme]);
-  const setLang = l => { LANG=l; try{ localStorage.setItem("ht9_lang",l); }catch(e){} NEWS=loc(RAW); setLangS(l); };
+  const setLang = l => { LANG=l; try{ localStorage.setItem("ht9_lang",l); }catch(e){} clearTrQueue(); NEWS=loc(RAW); queueAllTranslations(); setLangS(l); };
   React.useEffect(()=>{ const f=()=>{ setId(routeId()); setAdmin(location.hash===ADMIN_HASH); setPg(pgOf()); }; window.addEventListener("hashchange",f); return ()=>window.removeEventListener("hashchange",f); },[]);
   const n = NEWS.find(x=>x.id===id);
   React.useEffect(()=>{
