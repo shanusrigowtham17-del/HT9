@@ -768,6 +768,32 @@ function SiteSettings({focus="all",onBack}){
  {(focus==="all"||focus==="pages")&&<div className="border rounded-xl p-4"><h3 className="font-semibold">Page text</h3><p className="text-xs text-neutral-500">Blank fields use the current default. Enter text separately for each language.</p><select className={field} value={page} onChange={e=>setPage(e.target.value)} aria-label="Page">{PAGE_KEYS.map(k=><option key={k} value={k}>{k}</option>)}</select><div className="grid gap-3 mt-3">{[["te","Telugu"],["hi","Hindi"],["en","English"]].map(([k,label])=><label className="text-sm" key={k}>{label}<textarea className={field} rows="4" maxLength="10000" value={draft.pages?.[page]?.[k]||""} onChange={e=>setDraft(p=>({...p,pages:{...p.pages,[page]:{...(p.pages?.[page]||{}),[k]:e.target.value}}}))}/></label>)}</div></div>}
  <div className="flex gap-3 items-center"><button disabled={busy||uploadingLogo} className="bg-red-600 text-white px-4 py-2 rounded-lg" onClick={publish}>{busy?"Publishing…":"Publish settings"}</button><span role="status" className="text-sm">{message}</span></div></section>;
 }
+async function trimTransparentEdges(file){
+  if(!["image/png","image/webp"].includes(file.type)) return file;
+  try{
+    const bmp=await createImageBitmap(file);
+    const c=document.createElement("canvas");
+    c.width=bmp.width; c.height=bmp.height;
+    const ctx=c.getContext("2d");
+    ctx.drawImage(bmp,0,0);
+    const {data,width,height}=ctx.getImageData(0,0,c.width,c.height);
+    let top=height,bottom=-1,left=width,right=-1;
+    for(let y=0;y<height;y++){
+      for(let x=0;x<width;x++){
+        if(data[(y*width+x)*4+3]>10){
+          if(y<top)top=y; if(y>bottom)bottom=y;
+          if(x<left)left=x; if(x>right)right=x;
+        }
+      }
+    }
+    if(bottom<top||right<left||(top===0&&left===0&&bottom===height-1&&right===width-1)) return file;
+    const out=document.createElement("canvas");
+    out.width=right-left+1; out.height=bottom-top+1;
+    out.getContext("2d").drawImage(c,left,top,out.width,out.height,0,0,out.width,out.height);
+    const blob=await new Promise(res=>out.toBlob(res,file.type,0.95));
+    return blob?new File([blob],file.name,{type:file.type}):file;
+  }catch(e){ return file; }
+}
 function Admin({onChange,active}){
   const [ok,setOk] = useState(false);
   const [email,setEmail] = useState(""), [pw,setPw] = useState(""), [err,setErr] = useState("");
