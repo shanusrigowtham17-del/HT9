@@ -617,7 +617,7 @@ const Widgets = () => {
         {!value && <div className="text-xs text-neutral-500 mt-1">{entry ? stale : unavailable}</div>}
       </div>})}
     </div>
-    {data?.retrieved_at && <p className="text-xs text-neutral-500 mt-2">{X("సేకరించిన సమయం","डेटा प्राप्त","Retrieved")}: {new Date(data.retrieved_at).toLocaleString(LANG==="te"?"te-IN":LANG==="hi"?"hi-IN":"en-IN",{timeZone:"Asia/Kolkata"})} · <a href="https://www.telanganapatrika.in/daily-rates-hyderabad/" target="_blank" rel="noopener noreferrer" className="underline">{X("ధరల మూలం","मूल्य स्रोत","Rates source")}</a> · <a href="https://wttr.in/Hyderabad" target="_blank" rel="noopener noreferrer" className="underline">{X("వాతావరణ మూలం","मौसम स्रोत","Weather source")}</a></p>}
+    {data?.retrieved_at && <p className="text-xs text-neutral-500 mt-2">{X("సేకరించిన సమయం","डेटा प्राप्त","Retrieved")}: {new Date(data.retrieved_at).toLocaleString(LANG==="te"?"te-IN":LANG==="hi"?"hi-IN":"en-IN",{timeZone:"Asia/Kolkata"})}</p>}
   </section>;
 };
 function Trending(){
