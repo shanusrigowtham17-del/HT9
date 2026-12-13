@@ -75,10 +75,12 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 <script type="text/babel">
 const { useState } = React;
 
-const CATS = ["హైదరాబాద్","తెలంగాణ","వైరల్","క్రైమ్","రాజకీయాలు","వినోదం","సినిమా","క్రీడలు","ఉద్యోగాలు / విద్య","వ్యాపారం / బంగారం ధరలు"];
+const CATS = ["హైదరాబాద్","తెలంగాణ","జాతీయం","అంతర్జాతీయం","వైరల్","క్రైమ్","రాజకీయాలు","వినోదం","సినిమా","క్రీడలు","ఉద్యోగాలు / విద్య","వ్యాపారం / బంగారం ధరలు"];
 const STYLE = {
   "హైదరాబాద్":["from-rose-600 to-orange-500","🏙️"],
   "తెలంగాణ":["from-emerald-600 to-teal-500","🌾"],
+  "జాతీయం":["from-indigo-800 to-blue-600","🇮🇳"],
+  "అంతర్జాతీయం":["from-teal-800 to-cyan-600","🌍"],
   "వైరల్":["from-fuchsia-600 to-pink-500","🔥"],
   "క్రైమ్":["from-slate-800 to-red-700","🚨"],
   "రాజకీయాలు":["from-indigo-700 to-blue-500","🏛️"],
@@ -128,7 +130,7 @@ async function saveNews(list){
 }
 const ytId = u => { u=(u||"").trim(); const m=/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/.exec(u); return m?m[1]:(/^[\w-]{11}$/.test(u)?u:""); };
 const UI = {
-  "హైదరాబాద్":{hi:"हैदराबाद",en:"Hyderabad"},"తెలంగాణ":{hi:"तेलंगाना",en:"Telangana"},"వైరల్":{hi:"वायरल",en:"Viral"},"క్రైమ్":{hi:"क्राइम",en:"Crime"},"రాజకీయాలు":{hi:"राजनीति",en:"Politics"},"వినోదం":{hi:"मनोरंजन",en:"Entertainment"},
+  "హైదరాబాద్":{hi:"हैदराबाद",en:"Hyderabad"},"తెలంగాణ":{hi:"तेलंगाना",en:"Telangana"},"జాతీయం":{hi:"राष्ट्रीय",en:"National"},"అంతర్జాతీయం":{hi:"अंतरराष्ट्रीय",en:"International"},"వైరల్":{hi:"वायरल",en:"Viral"},"క్రైమ్":{hi:"क्राइम",en:"Crime"},"రాజకీయాలు":{hi:"राजनीति",en:"Politics"},"వినోదం":{hi:"मनोरंजन",en:"Entertainment"},
   "సినిమా":{hi:"सिनेमा",en:"Cinema"},"క్రీడలు":{hi:"खेल",en:"Sports"},"ఉద్యోగాలు / విద్య":{hi:"नौकरियां / शिक्षा",en:"Jobs / Education"},"వ్యాపారం / బంగారం ధరలు":{hi:"व्यापार / सोने के भाव",en:"Business / Gold Rates"},
   "ముఖ్యాంశాలు":{hi:"मुख्य खबरें",en:"Top Stories"},"బ్రేకింగ్":{hi:"ब्रेकिंग",en:"BREAKING"},"తాజా వార్తలు":{hi:"ताज़ा खबरें",en:"Latest News"},"వార్తలు":{hi:"समाचार",en:"News"},"హోమ్":{hi:"होम",en:"Home"},
   "షేర్ చేయండి":{hi:"शेयर करें",en:"Share"},"లింక్ కాపీ":{hi:"लिंक कॉपी",en:"Copy link"},"సంబంధిత వార్తలు":{hi:"संबंधित खबरें",en:"Related News"},"వీడియో చూడండి":{hi:"वीडियो देखें",en:"Watch video"},
@@ -165,11 +167,12 @@ NEWS = loc(RAW);
 
 function Thumb({cat,img,className=""}){
   const [bad,setBad] = useState(false);
+  const st = STYLE[cat] || ["from-rose-600 to-orange-500","📰"];
   return (
-    <div className={`bg-gradient-to-br ${STYLE[cat][0]} flex items-center justify-center overflow-hidden ${className}`}>
+    <div className={`bg-gradient-to-br ${st[0]} flex items-center justify-center overflow-hidden ${className}`}>
       {img && !bad
         ? <img src={img} alt="" loading="lazy" onError={()=>setBad(true)} className="w-full h-full object-cover"/>
-        : <span className="opacity-90 select-none" style={{fontSize:"clamp(2rem,6vw,4rem)"}}>{STYLE[cat][1]}</span>}
+        : <span className="opacity-90 select-none" style={{fontSize:"clamp(2rem,6vw,4rem)"}}>{st[1]}</span>}
     </div>
   );
 }
@@ -962,6 +965,8 @@ function ExternalNews({active,onEdit,onEditSection,onToggleMedia,onResizeMedia})
   const patterns={
     "హైదరాబాద్":/hyderabad|secunderabad|cyberabad|హైదరాబాద్|సికింద్రాబాద్|हैदराबाद/i,
     "తెలంగాణ":/telangana|hyderabad|warangal|karimnagar|nizamabad|khammam|తెలంగాణ|హైదరాబాద్|వరంగల్|హనుమకొండ|तेलंगाना|हैदराबाद/i,
+    "జాతీయం":/india|delhi|parliament|supreme court|pm modi|central|national|జాతీయం|భారత్|ఢిల్లీ|కేంద్రం|भारत|दिल्ली|राष्ट्रीय/i,
+    "అంతర్జాతీయం":/world|global|international|usa|uk|china|russia|un|అంతర్జాతీయం|ప్రపంచం|అమెరికా|अंतरराष्ट्रीय|दुनिया/i,
     "వైరల్":/viral|social media|trending|వైరల్|సోషల్ మీడియా|वायरल/i,
     "క్రైమ్":/crime|arrest|police|murder|fraud|court|assault|theft|cybercrime|నేరం|అరెస్టు|పోలీసు|హత్య|కోర్టు|మోసం|పోలీసులు|पुलिस|अपराध|गिरफ्तार|हत्या|अदालत/i,
     "రాజకీయాలు":/politic|election|minister|government|congress|bjp|party|assembly|రాజకీయ|ఎన్నిక|మంత్రి|ప్రభుత్వ|కాంగ్రెస్|బీజేపీ|జగన్|కేసీఆర్|చంద్రబాబు|చुनाव|सरकार|मंत्री|राजनीति|संसद/i,
@@ -972,7 +977,7 @@ function ExternalNews({active,onEdit,onEditSection,onToggleMedia,onResizeMedia})
     "వ్యాపారం / బంగారం ధరలు":/business|economy|market|gold|silver|price|finance|వ్యాపార|బంగారం|వెండి|ధర|ఆర్థిక|कारोबार|व्यापार|सोना|चांदी|कीमत/i
   };
   const automated=applyFeedOverrides(Object.entries(feed.sections).flatMap(([section,items])=>items.filter(matchesNewsLanguage).map(item=>({...item,section,kind:"feed"}))),overrides.items);
-  const adminStories=NEWS.map(n=>({...n,kind:"admin",title:n.t,section:"local",category:n.ck}));
+  const adminStories=NEWS.map(n=>({...n,kind:"admin",title:n.t,section:n.ck==="జాతీయం"?"national":n.ck==="అంతర్జాతీయం"?"international":"local",category:n.ck}));
   const all=[...adminStories,...automated];
   const selected=all.find(item=>item.url===storyUrl);
   const visible=active ? all.filter(item=>item.kind==="admin" ? item.category===active : patterns[active]?.test(item.title+" "+item.url)) : all;
