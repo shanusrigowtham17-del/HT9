@@ -10,7 +10,6 @@ from urllib.parse import urljoin, urlparse
 from urllib.request import Request, urlopen
 
 PROFILE = "https://www.instagram.com/hyderabad_times9/"
-WEB_API = "https://www.instagram.com/api/v1/users/web_profile_info/?username=hyderabad_times9"
 OUT_PATH = Path("instagram-reels.json")
 CODE_RE = re.compile(r"^[A-Za-z0-9_-]{5,30}$")
 
@@ -58,47 +57,12 @@ def fetch_html_reels():
     return [c for c in codes if CODE_RE.match(c)][:5]
 
 
-def fetch_web_api_reels():
-    req = Request(
-        WEB_API,
-        headers={
-            "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-            "Accept": "*/*",
-            "x-ig-app-id": "936619743392459",
-            "Referer": PROFILE,
-        },
-    )
-    with urlopen(req, timeout=20) as resp:
-        data = json.load(resp)
-
-    edges = (
-        data.get("data", {})
-        .get("user", {})
-        .get("edge_owner_to_timeline_media", {})
-        .get("edges", [])
-    )
-    codes = []
-    for edge in edges:
-        node = edge.get("node", {})
-        if not node.get("is_video"):
-            continue
-        code = node.get("shortcode", "")
-        if CODE_RE.match(code) and code not in codes:
-            codes.append(code)
-        if len(codes) == 5:
-            break
-    return codes
-
-
 def main():
     reels = []
-    for fn in (fetch_web_api_reels, fetch_html_reels):
-        try:
-            reels = fn()
-            if reels:
-                break
-        except Exception as exc:
-            print(f"{fn.__name__} skipped: {type(exc).__name__}", file=sys.stderr)
+    try:
+        reels = fetch_html_reels()
+    except Exception as exc:
+        print(f"Instagram HTML fetch skipped: {type(exc).__name__}", file=sys.stderr)
 
     if not reels:
         print("No public reels returned; keeping existing instagram-reels.json.", file=sys.stderr)
