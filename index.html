@@ -11,12 +11,12 @@
 <script>tailwind.config={darkMode:'class'}</script>
 <script>try{var t=localStorage.getItem("ht9_theme")||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");document.documentElement.classList.toggle("dark",t==="dark")}catch(e){}</script>
 <style>
-:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{--ht9-accent:#dc2626;--ht9-ticker-speed:45s;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{font-family:'Noto Sans Telugu','Inter',system-ui,sans-serif;background:#fff}
 .dark body{background:#0a0a0a}
 @keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-.ticker{animation:tick 45s linear infinite}
+.ticker{animation:tick var(--ht9-ticker-speed,45s) linear infinite}
 .ticker:hover{animation-play-state:paused}
 @keyframes pulse2{0%,100%{opacity:1}50%{opacity:.3}}
 .live{animation:pulse2 1.2s infinite}
@@ -25,29 +25,40 @@ body{font-family:'Noto Sans Telugu','Inter',system-ui,sans-serif;background:#fff
 html,body{max-width:100%;overflow-x:clip}
 .section-heading{display:flex;align-items:end;justify-content:space-between;gap:1rem;margin-bottom:1rem}
 .section-heading h2{font-size:clamp(1.2rem,2.5vw,1.5rem);font-weight:600;letter-spacing:-.025em;line-height:1.3}
-.section-heading>a{font-size:.8rem;font-weight:500;color:#dc2626;white-space:nowrap}
-.section-kicker{display:block;font-size:.65rem;font-weight:600;letter-spacing:.15em;color:#dc2626;margin-bottom:.25rem}
+.section-heading>a{font-size:.8rem;font-weight:500;color:var(--ht9-accent);white-space:nowrap}
+.section-kicker{display:block;font-size:.65rem;font-weight:600;letter-spacing:.15em;color:var(--ht9-accent);margin-bottom:.25rem}
 .reels-section{padding-top:2.5rem;margin-top:2.5rem;border-top:1px solid #e5e5e5}
 .dark .reels-section{border-color:#404040}
-.reels-track{display:flex;gap:.75rem;overflow-x:auto;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding:0 0 .75rem;scrollbar-width:thin}
+.reels-track{display:flex;gap:.75rem;overflow-x:auto;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding:0 0 .75rem;scrollbar-width:thin;align-items:flex-start}
 .reel-card{flex:0 0 min(326px,88vw);min-width:0;scroll-snap-align:start;border:1px solid #e5e5e5;border-radius:14px;overflow:hidden;background:#fff}
 .dark .reel-card{border-color:#404040;background:#171717}
 .reel-card iframe{width:100%;height:470px;border:0;background:#fff}
-.reel-card>a{display:block;font-size:.75rem;color:#dc2626;padding:.7rem 1rem;font-weight:500}
+.reel-card>a{display:block;font-size:.75rem;color:var(--ht9-accent);padding:.7rem 1rem;font-weight:500}
+.reel-sm{flex:0 0 min(240px,76vw)!important}
+.reel-sm iframe{height:360px!important}
+.reel-lg{flex:0 0 min(420px,94vw)!important}
+.reel-lg iframe{height:560px!important}
 .rates-strip{display:flex;overflow-x:auto;-webkit-overflow-scrolling:touch;gap:.5rem;scrollbar-width:thin;overscroll-behavior-x:contain}
 .rate-item{flex:1 0 145px;min-width:0;padding:.65rem .75rem;border-left:1px solid #e5e5e5}
 .rate-item:first-child{border-left:0}
 .dark .rate-item{border-color:#404040}
 .rate-icon{font-size:1rem;line-height:1.2;margin-bottom:.35rem}
 @media(max-width:480px){.rates-strip{margin-left:-.5rem;margin-right:-.5rem}.rate-item{flex-basis:130px}.reel-card{flex-basis:88vw}.reel-card iframe{height:440px}.section-heading{align-items:center}}
-.yt-track{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:.75rem;overflow-x:visible;padding:0}
-.yt-card{flex:none;width:100%}
-.yt-card iframe{width:100%;aspect-ratio:16/9;height:auto;border:0;background:#000;display:block}
+.yt-track{display:flex;flex-wrap:wrap;align-items:flex-start;gap:.75rem;overflow-x:visible;padding:0}
+.yt-card{flex:0 1 calc(33.333% - .5rem);min-width:260px;width:auto}
+.yt-card iframe{width:100%;aspect-ratio:16/9;height:auto!important;border:0;background:#000;display:block}
+.yt-sm{flex:0 1 calc(25% - .6rem)!important;min-width:210px}
+.yt-lg{flex:0 1 calc(50% - .4rem)!important;min-width:320px}
+.yt-full{flex:1 1 100%!important;min-width:100%}
+@media(max-width:640px){.yt-card,.yt-lg,.yt-full{flex:1 1 100%!important;min-width:100%}.yt-sm{flex:0 1 75%!important;min-width:220px}}
+.bg-red-600,.bg-red-700{background-color:var(--ht9-accent)!important}
+.text-red-600{color:var(--ht9-accent)!important}
+.border-red-600{border-color:var(--ht9-accent)!important}
 
 .nav{scrollbar-width:none}
 body{font-weight:400;line-height:1.6}
 a,button{transition:color .18s ease,background-color .18s ease,border-color .18s ease,box-shadow .18s ease}
-a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #dc2626;outline-offset:3px}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--ht9-accent);outline-offset:3px}
 @media(prefers-reduced-motion:reduce){.ticker,.live{animation:none}*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
 .editorial-heading{font-weight:600;letter-spacing:-.025em;line-height:1.35}
 .story-card{transition:border-color .18s ease,transform .18s ease,box-shadow .18s ease}
@@ -111,7 +122,6 @@ async function saveNews(list){
   const after = new Map(list.map(n=>[n.id,n]));
   const changed = list.filter(n=>JSON.stringify(before.get(n.id))!==JSON.stringify(n));
   const removed = [...before.keys()].filter(id=>!after.has(id));
-  // Each action changes only the affected rows, avoiding whole-feed overwrites.
   if(changed.length){ const {error}=await db.from("ht9_news").upsert(changed.map(n=>({id:n.id,data:n}))); if(error) throw error; }
   if(removed.length){ const {error}=await db.from("ht9_news").delete().in("id",removed); if(error) throw error; }
   await refreshNews();
@@ -166,13 +176,18 @@ function Thumb({cat,img,className=""}){
 const Tag = ({children}) => (
   <span className="inline-block bg-red-600 text-white text-[11px] font-semibold px-2 py-0.5 rounded">{children}</span>
 );
+function BrandBadge({small=false}){
+  const [bad,setBad]=useState(false);
+  const logoUrl=SITE.brand?.logoUrl||"";
+  React.useEffect(()=>{setBad(false)},[logoUrl]);
+  if(logoUrl && !bad){
+    return <img src={logoUrl} alt={SITE.brand?.logoText||"HT9"} onError={()=>setBad(true)} className={small?"h-8 max-w-[130px] object-contain mx-auto":"h-10 max-w-[160px] object-contain"}/>;
+  }
+  return <div className={small?"inline-block bg-red-600 text-white font-black text-lg px-2.5 py-0.5 rounded-lg":"bg-red-600 text-white font-black text-2xl tracking-tight px-3 py-1 rounded-lg"} style={{fontFamily:"Inter,sans-serif"}}>{SITE.brand?.logoText||"HT9"}</div>;
+}
 
-function matchesNewsLanguage(item){
-  return (item.language || "en") === LANG;
-}
-function translatedHeadline(item){
-  return item.title || item.t || "";
-}
+function matchesNewsLanguage(item){ return (item.language || "en") === LANG; }
+function translatedHeadline(item){ return item.title || item.t || ""; }
 function useFeedOverrides(){
  const [state,setState]=useState({items:[],ready:false,error:false});
  React.useEffect(()=>{let alive=true;const load=async()=>{try{if(!db)throw Error("Database unavailable");let rows=[];for(let offset=0;;offset+=1000){const {data,error}=await db.from("ht9_feed_overrides").select("source_url,source_language,headline,body,hidden,original_title,image_url").order("source_url").order("source_language").range(offset,offset+999);if(error)throw error;rows=rows.concat(data||[]);if(!data||data.length<1000)break}if(alive)setState({items:rows,ready:true,error:false})}catch(e){if(alive)setState({items:[],ready:true,error:true})}};load();const timer=setInterval(load,60000);window.addEventListener("ht9-feed-overrides",load);return ()=>{alive=false;clearInterval(timer);window.removeEventListener("ht9-feed-overrides",load)}},[]);
@@ -184,7 +199,11 @@ function applyFeedOverrides(items,overrides,includeHidden=false){
 }
 function Ticker(){
   const br=NEWS.filter(n=>n.brk);
-  const items=(br.length?br:NEWS).slice(0,10).map(n=>({t:n.t,id:n.id}));
+  const autoItems=(br.length?br:NEWS).slice(0,10).map(n=>({t:n.t,id:n.id}));
+  const bk=SITE.breaking||{mode:"auto",items:{te:[],hi:[],en:[]}};
+  const langLines=Array.isArray(bk.items?.[LANG])&&bk.items[LANG].length?bk.items[LANG]:(bk.items?.te||[]);
+  const customItems=langLines.map(t=>({t}));
+  const items=bk.mode==="custom"?customItems:bk.mode==="both"?[...customItems,...autoItems]:autoItems;
   if(!items.length)return null;
   const row = items.concat(items);
   return (
@@ -210,10 +229,10 @@ function Header({active,setActive,tools}){
     <header className="sticky top-0 z-30 bg-white/95 dark:bg-neutral-950/95 backdrop-blur border-b border-neutral-200 dark:border-neutral-800">
       <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
         <a href="#" onClick={e=>{e.preventDefault();setActive(null)}} className="flex items-center gap-3">
-          <div className="bg-red-600 text-white font-black text-2xl tracking-tight px-3 py-1 rounded-lg" style={{fontFamily:"Inter,sans-serif"}}>HT9</div>
+          <BrandBadge/>
           <div className="leading-tight hidden sm:block">
-            <div className="font-semibold text-base tracking-tight">హైదరాబాద్ టైమ్స్ 9</div>
-            <div className="text-xs text-neutral-500" style={{fontFamily:"Inter,sans-serif"}}>Hyderabad Times 9</div>
+            <div className="font-semibold text-base tracking-tight">{SITE.brand?.titleTe||"హైదరాబాద్ టైమ్స్ 9"}</div>
+            <div className="text-xs text-neutral-500" style={{fontFamily:"Inter,sans-serif"}}>{SITE.brand?.titleEn||"Hyderabad Times 9"}</div>
           </div>
         </a>
         <div className="text-xs font-semibold text-neutral-600 dark:text-neutral-300 hidden md:block">{dateTime}</div>
@@ -338,7 +357,7 @@ function Article({n}){
         <h1 itemProp="headline" className="mt-3 text-2xl sm:text-4xl font-extrabold leading-snug sm:leading-tight">{n.t}</h1>
         {!n.custom && <p className="mt-3 text-base sm:text-lg text-neutral-600 dark:text-neutral-400 leading-relaxed">{descOf(n)}</p>}
         <div className="mt-4 flex items-center gap-3 text-xs text-neutral-500 border-y border-neutral-200 dark:border-neutral-800 py-3">
-          <div className="w-8 h-8 rounded-full bg-red-600 text-white font-black flex items-center justify-center text-[11px]" style={{fontFamily:"Inter,sans-serif"}}>HT9</div>
+          <div className="w-8 h-8 rounded-full bg-red-600 text-white font-black flex items-center justify-center text-[11px]" style={{fontFamily:"Inter,sans-serif"}}>{SITE.brand?.logoText||"HT9"}</div>
           <div><div className="font-semibold text-neutral-800 dark:text-neutral-200">{L("HT9 డెస్క్")}</div>
             {n.time}</div>
         </div>
@@ -394,7 +413,10 @@ const SOCIAL = {ig:"https://www.instagram.com/hyderabad_times9/",yt:"https://you
 const SOCIAL_DEFAULTS={...SOCIAL};
 const WIDGET_KEYS=["weather","petrol","diesel","gold","silver"];
 const PAGE_KEYS=["about","contact","privacy","terms","advertise"];
-const SITE_DEFAULTS={nav:[...CATS],widgets:[...WIDGET_KEYS],social:{...SOCIAL_DEFAULTS},sections:{ticker:true,widgets:true,reels:true,youtube:true},hiddenReels:[],hiddenYouTube:[],pages:{}};
+const BRAND_DEFAULTS={logoUrl:"",logoText:"HT9",titleTe:"హైదరాబాద్ టైమ్స్ 9",titleEn:"Hyderabad Times 9"};
+const UI_DEFAULTS={accent:"#dc2626",defaultTheme:"system",tickerSpeed:45};
+const BREAKING_DEFAULTS={mode:"auto",items:{te:[],hi:[],en:[]}};
+const SITE_DEFAULTS={nav:[...CATS],widgets:[...WIDGET_KEYS],social:{...SOCIAL_DEFAULTS},sections:{ticker:true,widgets:true,reels:true,youtube:true},hiddenReels:[],hiddenYouTube:[],videoSizes:{reels:{},youtube:{}},brand:{...BRAND_DEFAULTS},ui:{...UI_DEFAULTS},breaking:{mode:"auto",items:{te:[],hi:[],en:[]}},pages:{}};
 let SITE=SITE_DEFAULTS;
 function safeSiteSettings(raw){
  const x=raw&&typeof raw==="object"?raw:{};
@@ -405,9 +427,26 @@ function safeSiteSettings(raw){
  for(const k of Object.keys(sections))if(typeof x.sections?.[k]==="boolean")sections[k]=x.sections[k];
  const hiddenReels=Array.isArray(x.hiddenReels)?[...new Set(x.hiddenReels.filter(i=>typeof i==="string"&&/^[A-Za-z0-9_-]{5,30}$/.test(i)))]:[];
  const hiddenYouTube=Array.isArray(x.hiddenYouTube)?[...new Set(x.hiddenYouTube.filter(i=>typeof i==="string"&&/^[A-Za-z0-9_-]{6,20}$/.test(i)))]:[];
+ const videoSizes={reels:{},youtube:{}};
+ if(x.videoSizes?.reels&&typeof x.videoSizes.reels==="object"){for(const [k,v] of Object.entries(x.videoSizes.reels))if(/^[A-Za-z0-9_-]{5,30}$/.test(k)&&["sm","md","lg"].includes(v))videoSizes.reels[k]=v}
+ if(x.videoSizes?.youtube&&typeof x.videoSizes.youtube==="object"){for(const [k,v] of Object.entries(x.videoSizes.youtube))if(/^[A-Za-z0-9_-]{6,20}$/.test(k)&&["sm","md","lg","full"].includes(v))videoSizes.youtube[k]=v}
+ const brand={...BRAND_DEFAULTS};
+ if(typeof x.brand?.logoUrl==="string"&&x.brand.logoUrl.trim()){try{const u=new URL(x.brand.logoUrl.trim());if(u.protocol==="https:"&&!u.username&&!u.password)brand.logoUrl=u.href}catch(e){}}
+ if(typeof x.brand?.logoText==="string"&&x.brand.logoText.trim())brand.logoText=x.brand.logoText.trim().slice(0,24);
+ if(typeof x.brand?.titleTe==="string"&&x.brand.titleTe.trim())brand.titleTe=x.brand.titleTe.trim().slice(0,120);
+ if(typeof x.brand?.titleEn==="string"&&x.brand.titleEn.trim())brand.titleEn=x.brand.titleEn.trim().slice(0,120);
+ const ui={...UI_DEFAULTS};
+ if(typeof x.ui?.accent==="string"&&/^#[0-9a-fA-F]{6}$/.test(x.ui.accent.trim()))ui.accent=x.ui.accent.trim();
+ if(["system","light","dark"].includes(x.ui?.defaultTheme))ui.defaultTheme=x.ui.defaultTheme;
+ const spd=Number(x.ui?.tickerSpeed);
+ if(Number.isFinite(spd))ui.tickerSpeed=Math.min(90,Math.max(15,Math.round(spd)));
+ const breaking={mode:["auto","custom","both"].includes(x.breaking?.mode)?x.breaking.mode:"auto",items:{te:[],hi:[],en:[]}};
+ for(const lang of ["te","hi","en"]){
+  if(Array.isArray(x.breaking?.items?.[lang]))breaking.items[lang]=x.breaking.items[lang].filter(v=>typeof v==="string"&&v.trim()).map(v=>v.trim().slice(0,300)).slice(0,20);
+ }
  const pages={};
  for(const key of PAGE_KEYS){pages[key]={};for(const lang of ["te","hi","en"]){const v=x.pages?.[key]?.[lang];if(typeof v==="string"&&v.trim()&&v.length<=10000)pages[key][lang]=v.trim()}}
- return {nav:allowed(x.nav,CATS),widgets:allowed(x.widgets,WIDGET_KEYS),social,sections,hiddenReels,hiddenYouTube,pages};
+ return {nav:allowed(x.nav,CATS),widgets:allowed(x.widgets,WIDGET_KEYS),social,sections,hiddenReels,hiddenYouTube,videoSizes,brand,ui,breaking,pages};
 }
 function useSiteSettings(){
  const [settings,setSettings]=useState(SITE_DEFAULTS);
@@ -484,7 +523,6 @@ function Follow(){
         <a className={b+" bg-green-600"} href={SOCIAL.wa} target="_blank" rel="noopener">WhatsApp Channel</a>
         <a className={b+" bg-red-600"} href={SOCIAL.yt} target="_blank" rel="noopener">YouTube</a>
       </div>
-
     </div>
   );
 }
@@ -626,19 +664,106 @@ function Stats(){
 
 const EMPTY = {t:"",cat:CATS[0],img:"",yt:"",d:"",tags:"",corr:"",draft:false,thi:"",dhi:"",ten:"",den:""};
 function SiteSettings({focus="all",onBack}){
- const [draft,setDraft]=useState(()=>safeSiteSettings(SITE)), [message,setMessage]=useState(""), [busy,setBusy]=useState(false), [page,setPage]=useState("about");
+ const [draft,setDraft]=useState(()=>safeSiteSettings(SITE)), [message,setMessage]=useState(""), [busy,setBusy]=useState(false), [uploadingLogo,setUploadingLogo]=useState(false), [page,setPage]=useState("about");
+ const [breakingText,setBreakingText]=useState(()=>({te:(SITE.breaking?.items?.te||[]).join("\n"),hi:(SITE.breaking?.items?.hi||[]).join("\n"),en:(SITE.breaking?.items?.en||[]).join("\n")}));
  const field="w-full mt-1 border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 rounded-lg px-3 py-2 text-sm";
  const toggle=(list,key,all)=>setDraft(p=>({...p,[list]:p[list].includes(key)?p[list].filter(v=>v!==key):[...p[list],key]}));
  const move=(index,direction)=>setDraft(p=>{const a=[...p.nav],next=index+direction;if(next<0||next>=a.length)return p;[a[index],a[next]]=[a[next],a[index]];return {...p,nav:a}});
- const publish=async()=>{if(busy)return;setMessage("");for(const [name,value] of Object.entries(draft.social)){try{const u=new URL(value);if(u.protocol!=="https:"||u.username||u.password)throw Error()}catch(e){setMessage("Enter a valid HTTPS URL for "+name+".");return}}
- setBusy(true);try{const {error}=await db.from("ht9_site_settings").upsert({id:1,data:safeSiteSettings(draft),updated_at:new Date().toISOString()},{onConflict:"id"});if(error)throw error;window.dispatchEvent(new Event("ht9-settings"));setMessage("Site settings published.")}catch(e){setMessage("Settings could not be published: "+e.message)}finally{setBusy(false)}};
+ const uploadLogo=async e=>{
+  const file=e.target.files?.[0];if(!file)return;
+  if(!["image/jpeg","image/png","image/webp","image/gif","image/svg+xml"].includes(file.type)||file.size>3*1024*1024){setMessage("Choose a JPG, PNG, WebP, GIF, or SVG logo under 3 MB.");return}
+  setUploadingLogo(true);setMessage("Uploading logo…");
+  try{
+   const ext={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif","image/svg+xml":"svg"}[file.type];
+   const path="logo-"+crypto.randomUUID()+"."+ext;
+   const {error}=await db.storage.from("ht9-images").upload(path,file,{contentType:file.type});
+   if(error)throw error;
+   const {data}=db.storage.from("ht9-images").getPublicUrl(path);
+   setDraft(p=>({...p,brand:{...p.brand,logoUrl:data.publicUrl}}));
+   setMessage("Logo uploaded. Click Publish settings to apply.");
+  }catch(err){setMessage("Logo upload failed: "+err.message)}finally{setUploadingLogo(false)}
+ };
+ const publish=async()=>{
+  if(busy||uploadingLogo)return;
+  setMessage("");
+  for(const [name,value] of Object.entries(draft.social)){try{const u=new URL(value);if(u.protocol!=="https:"||u.username||u.password)throw Error()}catch(e){setMessage("Enter a valid HTTPS URL for "+name+".");return}}
+  if(draft.brand?.logoUrl?.trim()){try{const u=new URL(draft.brand.logoUrl.trim());if(u.protocol!=="https:"||u.username||u.password)throw Error()}catch(e){setMessage("Enter a valid HTTPS URL for the logo image.");return}}
+  const parsedBreaking={
+   mode:draft.breaking?.mode||"auto",
+   items:{
+    te:breakingText.te.split("\n").map(s=>s.trim()).filter(Boolean),
+    hi:breakingText.hi.split("\n").map(s=>s.trim()).filter(Boolean),
+    en:breakingText.en.split("\n").map(s=>s.trim()).filter(Boolean)
+   }
+  };
+  const payload=safeSiteSettings({...draft,breaking:parsedBreaking});
+  setBusy(true);
+  try{
+   const {error}=await db.from("ht9_site_settings").upsert({id:1,data:payload,updated_at:new Date().toISOString()},{onConflict:"id"});
+   if(error)throw error;
+   SITE=payload;
+   window.dispatchEvent(new Event("ht9-settings"));
+   setMessage("Site settings published.");
+  }catch(e){setMessage("Settings could not be published: "+e.message)}finally{setBusy(false)}
+ };
+ const accents=[["Red","#dc2626"],["Crimson","#991b1b"],["Royal Blue","#1d4ed8"],["Emerald","#047857"],["Purple","#7c3aed"],["Orange","#ea580c"],["Charcoal","#171717"]];
  const labels={weather:"Weather",petrol:"Petrol",diesel:"Diesel",gold:"Gold",silver:"Silver",ticker:"Breaking news ticker",widgets:"Hyderabad Today",reels:"Instagram reels",youtube:"YouTube videos",ig:"Instagram",fb:"Facebook",yt:"YouTube",wa:"WhatsApp"};
  return <section className="mt-6 space-y-6"><div><button type="button" onClick={onBack} className="text-sm text-red-600 underline mb-3">← Back to homepage view</button><h2 className="text-xl font-semibold">Site settings</h2><p className="text-sm text-neutral-500 mt-1">Changes are published to the website when you select Publish settings.</p></div>
+ {(focus==="all"||focus==="brand")&&<div className="border rounded-xl p-4 space-y-4">
+  <div><h3 className="font-semibold">Logo & UI theme</h3><p className="text-xs text-neutral-500 mt-1">Customize the HT9 logo, site titles, accent color, default theme, and breaking ticker speed.</p></div>
+  <div className="grid sm:grid-cols-2 gap-3">
+   <label className="text-sm sm:col-span-2">Logo image URL (HTTPS, leave blank to use text badge)
+    <input type="url" className={field} value={draft.brand.logoUrl} onChange={e=>setDraft(p=>({...p,brand:{...p.brand,logoUrl:e.target.value}}))} placeholder="https://..."/>
+   </label>
+   <div className="sm:col-span-2 flex flex-wrap items-center gap-3">
+    <label className="text-xs font-semibold border border-neutral-300 dark:border-neutral-700 rounded-lg px-3 py-2 cursor-pointer hover:border-red-600">
+     Upload logo image
+     <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml" className="hidden" onChange={uploadLogo} disabled={uploadingLogo}/>
+    </label>
+    {draft.brand.logoUrl&&<><img src={draft.brand.logoUrl} alt="Logo preview" className="h-10 max-w-[160px] object-contain border rounded p-1 bg-white"/><button type="button" className="text-xs text-red-600 underline" onClick={()=>setDraft(p=>({...p,brand:{...p.brand,logoUrl:""}}))}>Remove logo</button></>}
+   </div>
+   <label className="text-sm">Fallback logo badge text<input className={field} maxLength="24" value={draft.brand.logoText} onChange={e=>setDraft(p=>({...p,brand:{...p.brand,logoText:e.target.value}}))}/></label>
+   <label className="text-sm">Default theme for new visitors
+    <select className={field} value={draft.ui.defaultTheme} onChange={e=>setDraft(p=>({...p,ui:{...p.ui,defaultTheme:e.target.value}}))}>
+     <option value="system">System default</option><option value="light">Light mode</option><option value="dark">Dark mode</option>
+    </select>
+   </label>
+   <label className="text-sm">Site title (Telugu)<input className={field} maxLength="120" value={draft.brand.titleTe} onChange={e=>setDraft(p=>({...p,brand:{...p.brand,titleTe:e.target.value}}))}/></label>
+   <label className="text-sm">Site title (English)<input className={field} maxLength="120" value={draft.brand.titleEn} onChange={e=>setDraft(p=>({...p,brand:{...p.brand,titleEn:e.target.value}}))}/></label>
+  </div>
+  <div className="pt-2 border-t border-neutral-200 dark:border-neutral-800">
+   <div className="text-sm font-medium mb-2">Primary accent color</div>
+   <div className="flex flex-wrap items-center gap-2">
+    {accents.map(([name,hex])=><button type="button" key={hex} onClick={()=>setDraft(p=>({...p,ui:{...p.ui,accent:hex}}))} className={`px-2.5 py-1 rounded-full text-xs border flex items-center gap-1.5 ${draft.ui.accent.toLowerCase()===hex?"border-neutral-900 dark:border-white font-semibold":"border-neutral-300 dark:border-neutral-700"}`}><span className="w-3 h-3 rounded-full inline-block" style={{background:hex}}></span>{name}</button>)}
+    <label className="flex items-center gap-1.5 text-xs ml-2">Custom: <input type="color" value={draft.ui.accent} onChange={e=>setDraft(p=>({...p,ui:{...p.ui,accent:e.target.value}}))} className="h-7 w-9 border rounded cursor-pointer"/></label>
+   </div>
+  </div>
+  <div className="pt-2 border-t border-neutral-200 dark:border-neutral-800">
+   <label className="text-sm font-medium block">Breaking scroll speed: {draft.ui.tickerSpeed}s (lower = faster)
+    <input type="range" min="15" max="90" step="5" value={draft.ui.tickerSpeed} onChange={e=>setDraft(p=>({...p,ui:{...p.ui,tickerSpeed:Number(e.target.value)}}))} className="w-full mt-2"/>
+   </label>
+  </div>
+ </div>}
+ {(focus==="all"||focus==="breaking")&&<div className="border rounded-xl p-4 space-y-3">
+  <div><h3 className="font-semibold">Breaking scroll text</h3><p className="text-xs text-neutral-500 mt-1">Edit what scrolls in the top Breaking bar. Enter one headline per line.</p></div>
+  <label className="block text-sm">Breaking scroll source
+   <select className={field} value={draft.breaking.mode} onChange={e=>setDraft(p=>({...p,breaking:{...p.breaking,mode:e.target.value}}))}>
+    <option value="auto">Auto (from Breaking news stories)</option>
+    <option value="custom">Custom lines only (manual text below)</option>
+    <option value="both">Both (Custom lines + Breaking stories)</option>
+   </select>
+  </label>
+  <div className="grid gap-3">
+   <label className="text-sm">Telugu breaking lines (one per line)<textarea className={field} rows="4" value={breakingText.te} onChange={e=>setBreakingText(p=>({...p,te:e.target.value}))} placeholder="హైదరాబాద్‌లో భారీ వర్షం..."/></label>
+   <label className="text-sm">Hindi breaking lines (optional, falls back to Telugu if empty)<textarea className={field} rows="3" value={breakingText.hi} onChange={e=>setBreakingText(p=>({...p,hi:e.target.value}))}/></label>
+   <label className="text-sm">English breaking lines (optional, falls back to Telugu if empty)<textarea className={field} rows="3" value={breakingText.en} onChange={e=>setBreakingText(p=>({...p,en:e.target.value}))}/></label>
+  </div>
+ </div>}
  {(focus==="all"||focus==="navigation")&&<div className="border rounded-xl p-4"><h3 className="font-semibold">Navigation categories</h3><p className="text-xs text-neutral-500 mt-1">Choose which existing categories to show and change their order.</p><div className="mt-3 space-y-2">{CATS.map(c=><label className="flex items-center gap-2 text-sm" key={c}><input type="checkbox" checked={draft.nav.includes(c)} onChange={()=>toggle("nav",c,CATS)}/>{L(c)}</label>)}</div><div className="mt-4 space-y-1">{draft.nav.map((c,i)=><div key={c} className="flex items-center gap-2 text-sm"><span className="flex-1">{L(c)}</span><button type="button" className="border rounded px-2 py-1" disabled={i===0} onClick={()=>move(i,-1)} aria-label={"Move "+L(c)+" up"}>↑</button><button type="button" className="border rounded px-2 py-1" disabled={i===draft.nav.length-1} onClick={()=>move(i,1)} aria-label={"Move "+L(c)+" down"}>↓</button></div>)}</div></div>}
  {(focus==="all"||focus==="sections")&&<div className="border rounded-xl p-4"><h3 className="font-semibold">Homepage sections</h3><div className="mt-3 space-y-2">{Object.keys(draft.sections).map(k=><label key={k} className="flex gap-2 text-sm"><input type="checkbox" checked={draft.sections[k]} onChange={e=>setDraft(p=>({...p,sections:{...p.sections,[k]:e.target.checked}}))}/>{labels[k]}</label>)}</div><h4 className="font-medium mt-4">Hyderabad Today items</h4><p className="text-xs text-neutral-500">Rates continue to update from their existing sources.</p><div className="mt-2 flex flex-wrap gap-3">{WIDGET_KEYS.map(k=><label key={k} className="flex gap-1 text-sm"><input type="checkbox" checked={draft.widgets.includes(k)} onChange={()=>toggle("widgets",k,WIDGET_KEYS)}/>{labels[k]}</label>)}</div></div>}
  {(focus==="all"||focus==="social")&&<div className="border rounded-xl p-4"><h3 className="font-semibold">Social links</h3><div className="grid sm:grid-cols-2 gap-3 mt-3">{Object.keys(draft.social).map(k=><label key={k} className="text-sm">{labels[k]}<input type="url" className={field} value={draft.social[k]} onChange={e=>setDraft(p=>({...p,social:{...p.social,[k]:e.target.value}}))}/></label>)}</div></div>}
  {(focus==="all"||focus==="pages")&&<div className="border rounded-xl p-4"><h3 className="font-semibold">Page text</h3><p className="text-xs text-neutral-500">Blank fields use the current default. Enter text separately for each language.</p><select className={field} value={page} onChange={e=>setPage(e.target.value)} aria-label="Page">{PAGE_KEYS.map(k=><option key={k} value={k}>{k}</option>)}</select><div className="grid gap-3 mt-3">{[["te","Telugu"],["hi","Hindi"],["en","English"]].map(([k,label])=><label className="text-sm" key={k}>{label}<textarea className={field} rows="4" maxLength="10000" value={draft.pages?.[page]?.[k]||""} onChange={e=>setDraft(p=>({...p,pages:{...p.pages,[page]:{...(p.pages?.[page]||{}),[k]:e.target.value}}}))}/></label>)}</div></div>}
- <div className="flex gap-3 items-center"><button disabled={busy} className="bg-red-600 text-white px-4 py-2 rounded-lg" onClick={publish}>Publish settings</button><span role="status" className="text-sm">{message}</span></div></section>;
+ <div className="flex gap-3 items-center"><button disabled={busy||uploadingLogo} className="bg-red-600 text-white px-4 py-2 rounded-lg" onClick={publish}>{busy?"Publishing…":"Publish settings"}</button><span role="status" className="text-sm">{message}</span></div></section>;
 }
 function Admin({onChange,active}){
   const [ok,setOk] = useState(false);
@@ -650,22 +775,30 @@ function Admin({onChange,active}){
   const stories = RAW; const [tab,setTab] = useState("preview");
   const [settingsFocus,setSettingsFocus]=useState("all");
   const openSettings=section=>{setSettingsFocus(section);setTab("settings");window.scrollTo(0,0)};
-  const toggleMedia=async(kind,vid)=>{
+  const saveSettingsDirect=async(next)=>{
     if(!db)return;
     setMediaErr("");
+    const safe=safeSiteSettings(next);
+    const {error}=await db.from("ht9_site_settings").upsert({id:1,data:safe,updated_at:new Date().toISOString()},{onConflict:"id"});
+    if(error){setMediaErr("Could not save video setting: "+error.message);return}
+    SITE=safe;
+    window.dispatchEvent(new Event("ht9-settings"));
+  };
+  const toggleMedia=async(kind,vid)=>{
     const key=kind==="yt"?"hiddenYouTube":"hiddenReels";
     const cur=SITE[key]||[];
     const nextList=cur.includes(vid)?cur.filter(x=>x!==vid):[...cur,vid];
-    const next=safeSiteSettings({...SITE,[key]:nextList});
-    const {error}=await db.from("ht9_site_settings").upsert({id:1,data:next,updated_at:new Date().toISOString()},{onConflict:"id"});
-    if(error){setMediaErr("Could not update video visibility: "+error.message);return}
-    SITE=next;
-    window.dispatchEvent(new Event("ht9-settings"));
+    await saveSettingsDirect({...SITE,[key]:nextList});
+  };
+  const resizeMedia=async(kind,vid,size)=>{
+    const bucket=kind==="yt"?"youtube":"reels";
+    const prev=SITE.videoSizes||{reels:{},youtube:{}};
+    const nextSizes={...prev,[bucket]:{...(prev[bucket]||{}),[vid]:size}};
+    await saveSettingsDirect({...SITE,videoSizes:nextSizes});
   };
   const editFeed=item=>{setFeedEdit(item);setFeedTitle(item.title||"");setFeedBody(item.editorBody||"");setFeedImage(item.img||"");setFeedMessage("")};
   const saveFeed=async(hidden)=>{if(!feedEdit || feedBusy)return;if(!hidden&&!feedTitle.trim()){setFeedMessage("Headline is required.");return}if(feedImage.trim()){try{const u=new URL(feedImage.trim());if(u.protocol!=="https:"||u.username||u.password)throw Error()}catch(e){setFeedMessage("Use a valid HTTPS image URL.");return}}setFeedBusy(true);setFeedMessage("");try{const row={source_url:feedEdit.url,source_language:feedEdit.language||"en",headline:feedTitle.trim(),body:feedBody.trim(),image_url:feedImage.trim(),hidden,original_title:feedEdit.original_title||feedEdit.title,updated_at:new Date().toISOString()};const {error}=await db.from("ht9_feed_overrides").upsert(row,{onConflict:"source_url,source_language"});if(error)throw error;window.dispatchEvent(new Event("ht9-feed-overrides"));setFeedEdit(null)}catch(e){setFeedMessage("Could not save: "+e.message)}finally{setFeedBusy(false)}};
   const uploadFeedImage=async e=>{const file=e.target.files?.[0];if(!file)return;if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)||file.size>5*1024*1024){setFeedMessage("Choose a JPG, PNG, WebP or GIF image under 5 MB.");return}setFeedBusy(true);setFeedMessage("");try{const ext={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif"}[file.type];const path=crypto.randomUUID()+"."+ext;const {error}=await db.storage.from("ht9-images").upload(path,file,{contentType:file.type});if(error)throw error;const {data}=db.storage.from("ht9-images").getPublicUrl(path);setFeedImage(data.publicUrl)}catch(err){setFeedMessage("Image upload failed: "+err.message)}finally{setFeedBusy(false)}};
-  const restoreFeed=async(row)=>{const {error}=await db.from("ht9_feed_overrides").upsert({...row,hidden:false,updated_at:new Date().toISOString()},{onConflict:"source_url,source_language"});if(error){setFeedMessage("Could not restore: "+error.message);return}window.dispatchEvent(new Event("ht9-feed-overrides"))};
   const inp = "w-full mt-1 border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 rounded-lg px-3 py-2 text-sm font-normal focus:outline-none focus:ring-2 focus:ring-red-500";
   const lbtn = "px-3 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800";
   const set = k => e => setF(p=>({...p,[k]:e.target.value}));
@@ -710,7 +843,7 @@ function Admin({onChange,active}){
 
   if(!ok) return (
     <div className="max-w-sm mx-auto mt-10 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-6">
-      <div className="text-center"><div className="inline-block bg-red-600 text-white font-black text-xl px-3 py-1 rounded-lg" style={{fontFamily:"Inter,sans-serif"}}>HT9</div><h1 className="mt-3 text-xl font-extrabold">అడ్మిన్ లాగిన్</h1></div>
+      <div className="text-center"><BrandBadge small/><h1 className="mt-3 text-xl font-extrabold">అడ్మిన్ లాగిన్</h1></div>
       <input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="Admin email" className={inp+" mt-5"}/>
       <input type="password" value={pw} onChange={e=>setPw(e.target.value)} onKeyDown={e=>e.key==="Enter"&&login()} placeholder="పాస్‌వర్డ్" className={inp+" mt-5"}/>
       {err && <div className="mt-2 text-xs text-red-600">{err}</div>}
@@ -728,12 +861,12 @@ function Admin({onChange,active}){
         </div>
       </div>
 
-      <div className="mt-5 flex gap-2 text-sm font-semibold">{[["preview",X("ముఖపేజీ వీక్షణ","मुखपृष्ठ दृश्य","Homepage view")],["news",X("వార్తల నిర్వహణ","समाचार प्रबंधन","Manage stories")],["settings",X("సైట్ సెట్టింగ్‌లు","साइट सेटिंग्स","Site settings")],["stats",X("అనలిటిక్స్","एनालिटिक्स","Analytics")],["inbox",X("ఇన్‌బాక్స్","इनबॉक्स","Inbox")]].map(([k,l])=><button key={k} onClick={()=>{if(k==="settings")setSettingsFocus("all");setTab(k)}} className={`px-4 py-2 rounded-lg ${tab===k?"bg-red-600 text-white":"border border-neutral-300 dark:border-neutral-700"}`}>{l}</button>)}</div>
-      {tab==="preview" && <section className="mt-6"><div className="flex flex-wrap items-center justify-between gap-3 mb-5"><div><h2 className="text-xl font-semibold">{X("ముఖపేజీ వీక్షణ","मुखपृष्ठ दृश्य","Homepage view")}</h2><p className="text-sm text-neutral-500 mt-1">{X("కథనాన్ని ఎంచుకుని మార్చండి.","संपादित करने के लिए खबर चुनें।","Select a story to edit or hide it.")}</p></div><button className="bg-red-600 text-white rounded-lg px-4 py-2" onClick={()=>{setEditId(null);setF(EMPTY);setTab("news");window.scrollTo(0,0)}}>{X("కొత్త వార్త","नई खबर","Add story")}</button></div>
+      <div className="mt-5 flex flex-wrap gap-2 text-sm font-semibold">{[["preview",X("ముఖపేజీ వీక్షణ","मुखपृष्ठ दृश्य","Homepage view")],["news",X("వార్తల నిర్వహణ","समाचार प्रबंधन","Manage stories")],["settings",X("సైట్ సెట్టింగ్‌లు","साइट सेटिंग्स","Site settings")],["stats",X("అనలిటిక్స్","एनालिटिक्स","Analytics")],["inbox",X("ఇన్‌బాక్స్","इनबॉक्स","Inbox")]].map(([k,l])=><button key={k} onClick={()=>{if(k==="settings")setSettingsFocus("all");setTab(k)}} className={`px-4 py-2 rounded-lg ${tab===k?"bg-red-600 text-white":"border border-neutral-300 dark:border-neutral-700"}`}>{l}</button>)}</div>
+      {tab==="preview" && <section className="mt-6"><div className="flex flex-wrap items-center justify-between gap-3 mb-5"><div><h2 className="text-xl font-semibold">{X("ముఖపేజీ వీక్షణ","मुखपृष्ठ दृश्य","Homepage view")}</h2><p className="text-sm text-neutral-500 mt-1">{X("కథనాన్ని ఎంచుకుని మార్చండి.","संपादित करने के लिए खबर चुनें।","Select a story to edit, or resize/hide individual videos below.")}</p></div><button className="bg-red-600 text-white rounded-lg px-4 py-2" onClick={()=>{setEditId(null);setF(EMPTY);setTab("news");window.scrollTo(0,0)}}>{X("కొత్త వార్త","नई खबर","Add story")}</button></div>
       {feedEdit && <div role="dialog" aria-modal="true" aria-labelledby="edit-feed-title" className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"><div className="bg-white dark:bg-neutral-900 rounded-xl p-5 w-full max-w-2xl max-h-[90vh] overflow-y-auto"><h2 id="edit-feed-title" className="text-lg font-semibold">{X("వార్తను సవరించండి","खबर संपादित करें","Edit automated story")}</h2><p className="text-xs text-neutral-500 mt-1">{X("మార్పులు ఈ భాషలోని వార్తకు వర్తిస్తాయి.","बदलाव इस भाषा की खबर पर लागू होंगे।","Changes apply to this story in its current language.")}</p><label className="block text-sm mt-4">{X("శీర్షిక","शीर्षक","Headline")}<input className={inp} value={feedTitle} onChange={e=>setFeedTitle(e.target.value)} maxLength="2000"/></label><label className="block text-sm mt-4">{X("కథనం (ఐచ్ఛికం)","लेख (वैकल्पिक)","Article text (optional)")}<textarea className={inp} rows="8" value={feedBody} onChange={e=>setFeedBody(e.target.value)} maxLength="50000"/></label><label className="block text-sm mt-4">{X("చిత్రం URL","छवि URL","Image URL")}<input type="url" className={inp} value={feedImage} onChange={e=>setFeedImage(e.target.value)} placeholder="https://..." maxLength="2048"/></label><label className="block text-sm mt-3">{X("లేదా చిత్రాన్ని అప్‌లోడ్ చేయండి","या छवि अपलोड करें","Or upload an image")}<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="block mt-2 w-full text-sm" onChange={uploadFeedImage} disabled={feedBusy}/></label>{feedImage&&<img src={feedImage} alt="" className="mt-3 h-32 rounded-lg object-cover" onError={e=>e.currentTarget.style.display="none"}/>}<p className="text-xs text-neutral-500 mt-2">{X("కథనం ఖాళీగా ఉంటే, పూర్తి వివరాలు అందుబాటులో లేవని చూపబడుతుంది.","लेख खाली होने पर पूर्ण विवरण अनुपलब्ध दिखेगा।","If the article text is blank, readers will see that the full text is unavailable.")}</p><div className="flex flex-wrap gap-2 mt-4"><button disabled={feedBusy} className="bg-red-600 text-white rounded-lg px-4 py-2" onClick={()=>saveFeed(false)}>{X("సేవ్","सहेजें","Save")}</button><button disabled={feedBusy} className={lbtn} onClick={()=>{if(window.confirm("Hide this story from readers?"))saveFeed(true)}}>{X("దాచు","छिपाएं","Hide story")}</button><button className={lbtn} onClick={()=>setFeedEdit(null)}>{X("రద్దు","रद्द करें","Cancel")}</button></div>{feedMessage&&<p role="alert" className="text-red-600 text-sm mt-2">{feedMessage}</p>}</div></div>}
-      <div className="flex flex-wrap gap-2 mb-5" aria-label="Edit homepage sections">{[["navigation","Edit navigation"],["sections","Edit widgets, reels & YouTube"],["social","Edit social links"],["pages","Edit page text"]].map(([k,label])=><button type="button" key={k} className="border border-neutral-300 dark:border-neutral-700 rounded-full px-3 py-2 text-sm hover:border-red-500" onClick={()=>openSettings(k)}>{label}</button>)}</div>
+      <div className="flex flex-wrap gap-2 mb-5" aria-label="Edit homepage sections">{[["brand","Edit logo & UI"],["breaking","Edit breaking scroll"],["navigation","Edit navigation"],["sections","Edit widgets, reels & YouTube"],["social","Edit social links"],["pages","Edit page text"]].map(([k,label])=><button type="button" key={k} className="border border-neutral-300 dark:border-neutral-700 rounded-full px-3 py-2 text-sm hover:border-red-500" onClick={()=>openSettings(k)}>{label}</button>)}</div>
       {mediaErr && <p role="alert" className="mb-4 text-sm text-red-600">{mediaErr}</p>}
-      <ExternalNews active={active} onEditSection={openSettings} onToggleMedia={toggleMedia} onEdit={item=>{if(item.kind==="admin"){const original=RAW.find(x=>x.id===item.id);if(original)edit(original)}else editFeed(item)}}/>
+      <ExternalNews active={active} onEditSection={openSettings} onToggleMedia={toggleMedia} onResizeMedia={resizeMedia} onEdit={item=>{if(item.kind==="admin"){const original=RAW.find(x=>x.id===item.id);if(original)edit(original)}else editFeed(item)}}/>
 
       </section>}
       {tab==="settings" && <SiteSettings key={settingsFocus} focus={settingsFocus} onBack={()=>setTab("preview")}/>}
@@ -802,23 +935,25 @@ function Admin({onChange,active}){
   );
 }
 
-function SocialReels({onToggleMedia}){
+function SocialReels({onToggleMedia,onResizeMedia}){
  const [reels,setReels]=useState(["Dgzu-gfubcm","DgzrnmphajX","DgzK5KABzdw","DgzIaFrB6Ig","DgzGAkpOpJi"]);
  React.useEffect(()=>{let alive=true;const load=()=>fetch("https://raw.githubusercontent.com/shanusrigowtham17-del/HT9/main/instagram-reels.json?v="+Math.floor(Date.now()/300000),{cache:"no-store"}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(data=>{const ids=Array.isArray(data.reels)?data.reels.filter(id=>typeof id==="string" && /^[A-Za-z0-9_-]{5,30}$/.test(id)).slice(0,5):[];if(alive&&ids.length)setReels([...new Set(ids)])}).catch(()=>{});load();const timer=setInterval(load,300000);return ()=>{alive=false;clearInterval(timer)}},[]);
  const hidden=SITE.hiddenReels||[];
+ const sizes=SITE.videoSizes?.reels||{};
  const visible=onToggleMedia?reels:reels.filter(id=>!hidden.includes(id));
  if(!visible.length&&!onToggleMedia)return null;
- return <section className="reels-section" aria-labelledby="reels-title"><div className="section-heading"><div><span className="section-kicker">HT9 / INSTAGRAM</span><h2 id="reels-title">{X("వీడియోలు & రీల్స్","वीडियो और रील्स","Videos & Reels")}</h2></div><a href={SOCIAL.ig} target="_blank" rel="noopener noreferrer">{X("అన్ని రీల్స్","सभी रील्स","All reels")} ↗</a></div><div className="reels-track" tabIndex="0" aria-label={X("రీల్స్ చూడటానికి స్క్రోల్ చేయండి","रील्स देखने के लिए स्क्रॉल करें","Scroll to browse reels")}>{visible.map((id,i)=>{const isHidden=hidden.includes(id);return <div className="reel-card" key={id} style={isHidden?{opacity:.45}:undefined}>{onToggleMedia&&<div className="flex items-center justify-between px-3 py-2 bg-neutral-100 dark:bg-neutral-800 border-b border-neutral-200 dark:border-neutral-700 text-xs"><span className={isHidden?"font-semibold text-red-600":"font-semibold text-green-700 dark:text-green-400"}>{isHidden?"Hidden":"Visible"}</span><button type="button" onClick={()=>onToggleMedia("ig",id)} className="px-2.5 py-1 rounded border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 font-semibold hover:border-red-600">{isHidden?"Show video":"Hide video"}</button></div>}<iframe title={"HT9 Instagram reel "+(i+1)} src={"https://www.instagram.com/reel/"+id+"/embed/"} loading="lazy" allow="encrypted-media; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin"></iframe><a href={"https://www.instagram.com/reel/"+id+"/"} target="_blank" rel="noopener noreferrer">{X("Instagram లో చూడండి","Instagram पर देखें","View on Instagram")} ↗</a></div>})}</div></section>;
+ return <section className="reels-section" aria-labelledby="reels-title"><div className="section-heading"><div><span className="section-kicker">HT9 / INSTAGRAM</span><h2 id="reels-title">{X("వీడియోలు & రీల్స్","वीडियो और रील्स","Videos & Reels")}</h2></div><a href={SOCIAL.ig} target="_blank" rel="noopener noreferrer">{X("అన్ని రీల్స్","सभी रील्स","All reels")} ↗</a></div><div className="reels-track" tabIndex="0" aria-label={X("రీల్స్ చూడటానికి స్క్రోల్ చేయండి","रील्स देखने के लिए स्क्रॉल करें","Scroll to browse reels")}>{visible.map((id,i)=>{const isHidden=hidden.includes(id);const sz=sizes[id]||"md";const szCls=sz==="sm"?" reel-sm":sz==="lg"?" reel-lg":"";return <div className={"reel-card"+szCls} key={id} style={isHidden?{opacity:.45}:undefined}>{onToggleMedia&&<div className="flex flex-wrap items-center justify-between gap-1.5 px-2.5 py-2 bg-neutral-100 dark:bg-neutral-800 border-b border-neutral-200 dark:border-neutral-700 text-xs"><div className="flex items-center gap-1">{[["sm","S"],["md","M"],["lg","L"]].map(([k,lbl])=><button type="button" key={k} onClick={()=>onResizeMedia("ig",id,k)} className={`px-2 py-0.5 rounded border font-semibold ${sz===k?"bg-red-600 text-white border-red-600":"border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-900"}`}>{lbl}</button>)}</div><button type="button" onClick={()=>onToggleMedia("ig",id)} className="px-2 py-0.5 rounded border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 font-semibold hover:border-red-600">{isHidden?"Show":"Hide"}</button></div>}<iframe title={"HT9 Instagram reel "+(i+1)} src={"https://www.instagram.com/reel/"+id+"/embed/"} loading="lazy" allow="encrypted-media; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin"></iframe><a href={"https://www.instagram.com/reel/"+id+"/"} target="_blank" rel="noopener noreferrer">{X("Instagram లో చూడండి","Instagram पर देखें","View on Instagram")} ↗</a></div>})}</div></section>;
 }
-function YouTubeVideos({onToggleMedia}){
+function YouTubeVideos({onToggleMedia,onResizeMedia}){
  const [videos,setVideos]=useState([]);
  React.useEffect(()=>{let alive=true;const load=()=>fetch("https://raw.githubusercontent.com/shanusrigowtham17-del/HT9/main/youtube-videos.json?v="+Math.floor(Date.now()/300000),{cache:"no-store"}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(data=>{const items=Array.isArray(data.items)?data.items.filter(v=>v&&typeof v.id==="string"&&/^[A-Za-z0-9_-]{6,20}$/.test(v.id)).slice(0,3):[];if(alive)setVideos(items)}).catch(()=>{});load();const timer=setInterval(load,300000);return ()=>{alive=false;clearInterval(timer)}},[]);
  const hidden=SITE.hiddenYouTube||[];
+ const sizes=SITE.videoSizes?.youtube||{};
  const visible=onToggleMedia?videos:videos.filter(v=>!hidden.includes(v.id));
  if(!visible.length&&!onToggleMedia)return null;
- return <section className="reels-section yt-section" aria-labelledby="yt-title"><div className="section-heading"><div><span className="section-kicker">HT9 / YOUTUBE</span><h2 id="yt-title">{X("యూట్యూబ్ వీడియోలు","यूट्यूब वीडियो","YouTube Videos")}</h2></div><a href={SOCIAL.yt} target="_blank" rel="noopener noreferrer">{X("అన్ని వీడియోలు","सभी वीडियो","All videos")} ↗</a></div>{!visible.length?<p className="text-sm text-neutral-500">No YouTube videos loaded yet.</p>:<div className="reels-track yt-track" tabIndex="0" aria-label={X("యూట్యూబ్ వీడియోలు చూడటానికి స్క్రోల్ చేయండి","यूट्यूब वीडियो देखने के लिए स्क्रॉल करें","Scroll to browse YouTube videos")}>{visible.map((v,i)=>{const isHidden=hidden.includes(v.id);return <div className="reel-card yt-card" key={v.id} style={isHidden?{opacity:.45}:undefined}>{onToggleMedia&&<div className="flex items-center justify-between px-3 py-2 bg-neutral-100 dark:bg-neutral-800 border-b border-neutral-200 dark:border-neutral-700 text-xs"><span className={isHidden?"font-semibold text-red-600":"font-semibold text-green-700 dark:text-green-400"}>{isHidden?"Hidden":"Visible"}</span><button type="button" onClick={()=>onToggleMedia("yt",v.id)} className="px-2.5 py-1 rounded border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 font-semibold hover:border-red-600">{isHidden?"Show video":"Hide video"}</button></div>}<iframe title={v.title||("HT9 YouTube video "+(i+1))} src={"https://www.youtube-nocookie.com/embed/"+v.id} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"></iframe><a href={v.url||("https://www.youtube.com/watch?v="+v.id)} target="_blank" rel="noopener noreferrer">{v.title||X("YouTube లో చూడండి","YouTube पर देखें","Watch on YouTube")} ↗</a></div>})}</div>}</section>;
+ return <section className="reels-section yt-section" aria-labelledby="yt-title"><div className="section-heading"><div><span className="section-kicker">HT9 / YOUTUBE</span><h2 id="yt-title">{X("యూట్యూబ్ వీడియోలు","यूट्यूब वीडियो","YouTube Videos")}</h2></div><a href={SOCIAL.yt} target="_blank" rel="noopener noreferrer">{X("అన్ని వీడియోలు","सभी वीडियो","All videos")} ↗</a></div>{!visible.length?<p className="text-sm text-neutral-500">No YouTube videos loaded yet.</p>:<div className="reels-track yt-track" tabIndex="0" aria-label={X("యూట్యూబ్ వీడియోలు చూడటానికి స్క్రోల్ చేయండి","यूट्यूब वीडियो देखने के लिए स्क्रॉल करें","Scroll to browse YouTube videos")}>{visible.map((v,i)=>{const isHidden=hidden.includes(v.id);const sz=sizes[v.id]||"md";const szCls=sz==="sm"?" yt-sm":sz==="lg"?" yt-lg":sz==="full"?" yt-full":"";return <div className={"reel-card yt-card"+szCls} key={v.id} style={isHidden?{opacity:.45}:undefined}>{onToggleMedia&&<div className="flex flex-wrap items-center justify-between gap-1.5 px-2.5 py-2 bg-neutral-100 dark:bg-neutral-800 border-b border-neutral-200 dark:border-neutral-700 text-xs"><div className="flex items-center gap-1">{[["sm","S"],["md","M"],["lg","L"],["full","Full"]].map(([k,lbl])=><button type="button" key={k} onClick={()=>onResizeMedia("yt",v.id,k)} className={`px-2 py-0.5 rounded border font-semibold ${sz===k?"bg-red-600 text-white border-red-600":"border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-900"}`}>{lbl}</button>)}</div><button type="button" onClick={()=>onToggleMedia("yt",v.id)} className="px-2 py-0.5 rounded border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 font-semibold hover:border-red-600">{isHidden?"Show":"Hide"}</button></div>}<iframe title={v.title||("HT9 YouTube video "+(i+1))} src={"https://www.youtube-nocookie.com/embed/"+v.id} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"></iframe><a href={v.url||("https://www.youtube.com/watch?v="+v.id)} target="_blank" rel="noopener noreferrer">{v.title||X("YouTube లో చూడండి","YouTube पर देखें","Watch on YouTube")} ↗</a></div>})}</div>}</section>;
 }
-function ExternalNews({active,onEdit,onEditSection,onToggleMedia}){
+function ExternalNews({active,onEdit,onEditSection,onToggleMedia,onResizeMedia}){
   const feed={sections:{local:[],national:[],international:[]}};
   const overrides={items:[]};
   const [storyUrl,setStoryUrl]=useState("");
@@ -842,7 +977,6 @@ function ExternalNews({active,onEdit,onEditSection,onToggleMedia}){
   const selected=all.find(item=>item.url===storyUrl);
   const visible=active ? all.filter(item=>item.kind==="admin" ? item.category===active : patterns[active]?.test(item.title+" "+item.url)) : all;
   const colors={local:"from-rose-700 via-red-600 to-orange-500",national:"from-indigo-800 via-indigo-600 to-blue-500",international:"from-teal-900 via-emerald-700 to-cyan-600"};
-  const symbols={local:"🏙️",national:"🇮🇳",international:"🌍"};
   const pic=(item,cls)=><div className={"relative bg-gradient-to-br "+colors[item.section]+" "+cls+" flex items-end p-4 overflow-hidden"} aria-hidden="true">{item.img&&<img src={item.img} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover"/>}<span className="relative text-white/80 text-xs font-medium tracking-widest uppercase">{item.kind==="admin"?item.cat:labels[item.section]}</span></div>;
   const storyLink=item=>item.kind==="admin"?"#news-"+item.id:"#story-"+encodeURIComponent(item.url);
   const small=item=><a key={item.kind==="admin"?"admin-"+item.id:item.url} href={storyLink(item)} onClick={onEdit?e=>{e.preventDefault();onEdit(item)}:undefined} className="story-card flex items-center gap-4 border-b border-neutral-200 dark:border-neutral-700 py-3 hover:text-red-600">{pic(item,"w-20 h-20 shrink-0 rounded-lg")}<div className="min-w-0"><span className="text-xs text-red-600 font-medium">{item.kind==="admin"?item.cat:labels[item.section]}</span><h3 className="editorial-heading mt-1 line-clamp-3">{translatedHeadline(item)}</h3>{onEdit&&<span className="block mt-2 text-xs text-red-600">✎ Edit story</span>}</div></a>;
@@ -856,10 +990,9 @@ function ExternalNews({active,onEdit,onEditSection,onToggleMedia}){
       <a href={storyLink(visible[0])} onClick={onEdit?e=>{e.preventDefault();onEdit(visible[0])}:undefined} className={"story-card relative lg:col-span-3 min-h-[270px] sm:min-h-[350px] rounded-2xl overflow-hidden bg-gradient-to-br "+colors[visible[0].section]+" flex items-end p-6 sm:p-8 text-white"}>{visible[0].img&&<img src={visible[0].img} alt="" className="absolute inset-0 w-full h-full object-cover"/>}<div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" aria-hidden="true"></div><div className="relative"><span className="text-xs font-medium bg-red-600 rounded px-2 py-1">{visible[0].kind==="admin"?visible[0].cat:labels[visible[0].section]}</span><h2 className="editorial-heading mt-4 text-2xl sm:text-3xl lg:text-4xl">{translatedHeadline(visible[0])}</h2>{onEdit&&<span className="inline-block mt-4 text-xs font-medium bg-white text-red-700 px-3 py-1 rounded-full">✎ Edit story</span>}</div></a>
       <div className="lg:col-span-2 grid gap-3">{visible.slice(1,5).map(small)}</div>
     </section>}
-    {!active && SITE.sections.reels && <div>{onEditSection&&<button type="button" className="mt-6 text-sm text-red-600 underline" onClick={()=>onEditSection("sections")}>Edit reels section</button>}<SocialReels onToggleMedia={onToggleMedia}/></div>}
-    {!active && SITE.sections.youtube && <div>{onEditSection&&<button type="button" className="mt-6 text-sm text-red-600 underline" onClick={()=>onEditSection("sections")}>Edit YouTube section</button>}<YouTubeVideos onToggleMedia={onToggleMedia}/></div>}
+    {!active && SITE.sections.reels && <div>{onEditSection&&<button type="button" className="mt-6 text-sm text-red-600 underline" onClick={()=>onEditSection("sections")}>Edit reels section</button>}<SocialReels onToggleMedia={onToggleMedia} onResizeMedia={onResizeMedia}/></div>}
+    {!active && SITE.sections.youtube && <div>{onEditSection&&<button type="button" className="mt-6 text-sm text-red-600 underline" onClick={()=>onEditSection("sections")}>Edit YouTube section</button>}<YouTubeVideos onToggleMedia={onToggleMedia} onResizeMedia={onResizeMedia}/></div>}
     {visible.length>0 && <section className="mt-10"><h2 className="text-xl sm:text-2xl font-semibold tracking-tight border-l-2 border-red-600 pl-3">{active ? L(active) : L("తాజా వార్తలు")}</h2><div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">{(active?visible:visible.slice(5)).map(card)}</div></section>}
-
   </div>;
 }
 
@@ -867,6 +1000,15 @@ function App(){
   const settings=useSiteSettings();
   SITE=settings; Object.assign(SOCIAL,settings.social);
   const [syncStatus,setSyncStatus] = useState(db ? "Connecting…" : "Supabase is not configured. See SETUP.md.");
+  React.useEffect(()=>{
+    document.documentElement.style.setProperty("--ht9-accent", settings.ui?.accent || "#dc2626");
+    document.documentElement.style.setProperty("--ht9-ticker-speed", (settings.ui?.tickerSpeed || 45) + "s");
+    try{
+      if(!localStorage.getItem("ht9_theme") && settings.ui?.defaultTheme && settings.ui.defaultTheme!=="system"){
+        setTheme(settings.ui.defaultTheme);
+      }
+    }catch(e){}
+  },[settings.ui?.accent, settings.ui?.tickerSpeed, settings.ui?.defaultTheme]);
   React.useEffect(()=>{
     if(!db) return;
     let alive=true, timer;
@@ -889,8 +1031,9 @@ function App(){
   const [q,setQ] = useState(null);
   const [fs,setFs] = useState(()=>+jget("ht9_fs",16));
   const [theme,setTheme] = useState(()=>{ try{ return localStorage.getItem("ht9_theme")||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"); }catch(e){ return "light"; } });
+  const toggleTheme = () => { const next=theme==="dark"?"light":"dark"; setTheme(next); try{ localStorage.setItem("ht9_theme",next); }catch(e){} };
   React.useEffect(()=>{ document.documentElement.style.fontSize=fs+"px"; jset("ht9_fs",fs); },[fs]);
-  React.useEffect(()=>{ document.documentElement.classList.toggle("dark",theme==="dark"); try{ localStorage.setItem("ht9_theme",theme); }catch(e){} },[theme]);
+  React.useEffect(()=>{ document.documentElement.classList.toggle("dark",theme==="dark"); },[theme]);
   const setLang = l => { LANG=l; try{ localStorage.setItem("ht9_lang",l); }catch(e){} NEWS=loc(RAW); setLangS(l); };
   React.useEffect(()=>{ const f=()=>{ setId(routeId()); setAdmin(location.hash==="#admin"); setPg(pgOf()); }; window.addEventListener("hashchange",f); return ()=>window.removeEventListener("hashchange",f); },[]);
   const n = NEWS.find(x=>x.id===id);
@@ -898,28 +1041,29 @@ function App(){
     window.scrollTo(0,0);
     document.documentElement.lang = LANG;
     setMeta("robots",admin?"noindex,nofollow":"index,follow");
+    const brandName=(SITE.brand?.titleEn||"Hyderabad Times 9")+" - "+(SITE.brand?.logoText||"HT9");
     let ld = document.getElementById("ld");
-    if(admin){ document.title="Admin | HT9"; if(ld) ld.remove(); return; }
+    if(admin){ document.title="Admin | "+(SITE.brand?.logoText||"HT9"); if(ld) ld.remove(); return; }
     if(n){
       const d = descOf(n);
-      document.title = n.t+" | HT9";
+      document.title = n.t+" | "+(SITE.brand?.logoText||"HT9");
       setMeta("description",d); setMeta("og:title",n.t,"property"); setMeta("og:description",d,"property"); setMeta("og:type","article","property"); setMeta("twitter:card","summary_large_image");
       if(!ld){ ld=document.createElement("script"); ld.id="ld"; ld.type="application/ld+json"; document.head.appendChild(ld); }
-      ld.textContent = JSON.stringify({"@context":"https://schema.org","@type":"NewsArticle",headline:n.t,description:d,inLanguage:LANG,articleSection:n.cat,author:{"@type":"Organization",name:"HT9"},publisher:{"@type":"Organization",name:"Hyderabad Times 9"}});
+      ld.textContent = JSON.stringify({"@context":"https://schema.org","@type":"NewsArticle",headline:n.t,description:d,inLanguage:LANG,articleSection:n.cat,author:{"@type":"Organization",name:SITE.brand?.logoText||"HT9"},publisher:{"@type":"Organization",name:SITE.brand?.titleEn||"Hyderabad Times 9"}});
     } else {
-      document.title = "Hyderabad Times 9 - HT9";
+      document.title = brandName;
       setMeta("description","హైదరాబాద్, తెలంగాణ తాజా తెలుగు వార్తలు: క్రైమ్, రాజకీయాలు, వైరల్, వినోదం — HT9");
       setMeta("og:type","website","property");
       if(ld) ld.remove();
     }
-  },[id,admin,lang,pg]);
+  },[id,admin,lang,pg,settings.brand?.titleEn,settings.brand?.logoText]);
   const pick = c => { setActive(c); if(!admin&&(id||pg||location.hash.startsWith("#story-"))) goto(null); };
   const bt = "h-10 min-w-10 rounded-full flex items-center justify-center text-sm font-normal text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800";
   const tools = (
     <div className="flex items-center gap-0.5 sm:gap-1.5">
       <button aria-label="Smaller text" className={bt+" font-bold"} onClick={()=>setFs(Math.max(14,fs-2))}>A−</button>
       <button aria-label="Larger text" className={bt+" font-bold"} onClick={()=>setFs(Math.min(20,fs+2))}>A+</button>
-      <button aria-label="Theme" className={bt} onClick={()=>setTheme(theme==="dark"?"light":"dark")}>{theme==="dark"?"☀️":"🌙"}</button>
+      <button aria-label="Theme" className={bt} onClick={toggleTheme}>{theme==="dark"?"☀️":"🌙"}</button>
       <a aria-label="Saved" href="#saved" className={bt}>🔖</a>
       <button aria-label="Search" className={bt} onClick={()=>setQ(q===null?"":null)}>🔍</button>
     </div>
@@ -936,12 +1080,12 @@ function App(){
         {admin ? <Admin active={active} onChange={()=>setVer(v=>v+1)}/> : pg ? <Page k={pg}/> : n ? <Article key={n.id} n={n}/> : <ExternalNews active={active}/>}
       </main>
       <footer className="mt-10 bg-neutral-900 text-neutral-400 text-center text-xs py-6">
-        <div className="text-white font-black text-lg" style={{fontFamily:"Inter,sans-serif"}}>HT9</div>
+        <BrandBadge small/>
         <div className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1">{[["about",X("మా గురించి","हमारे बारे में","About")],["contact",X("సంప్రదించండి","संपर्क","Contact")],["privacy",X("ప్రైవసీ","गोपनीयता","Privacy")],["terms",X("నిబంధనలు","शर्तें","Terms")],["tip",X("వార్త పంపండి","खबर भेजें","Send a tip")]].map(([h,l])=><a key={h} href={"#"+h} className="hover:text-white">{l}</a>)}</div>
         <div className="mt-4 flex flex-wrap justify-center gap-4 text-sm text-white">{[["WhatsApp",SOCIAL.wa],["YouTube",SOCIAL.yt],["Instagram",SOCIAL.ig],["Facebook",SOCIAL.fb]].map(([label,url])=><a key={label} href={url} target="_blank" rel="noopener noreferrer" className="hover:underline">{label} ↗</a>)}</div>
         <a href="#advertise" className="inline-block mt-3 hover:text-white underline">{X("మాతో ప్రకటన ఇవ్వండి","हमारे साथ विज्ञापन दें","Advertise With Us")}</a><br/>
         <a href="#admin" className="inline-block mt-1 opacity-50 hover:opacity-100 underline">Admin</a>
-        <div className="mt-1">© 2026 హైదరాబాద్ టైమ్స్ 9. అన్ని హక్కులు ప్రత్యేకించబడ్డాయి.</div>
+        <div className="mt-1">© 2026 {SITE.brand?.titleTe||"హైదరాబాద్ టైమ్స్ 9"}. అన్ని హక్కులు ప్రత్యేకించబడ్డాయి.</div>
       </footer>
     </div>
   );
