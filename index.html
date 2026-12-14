@@ -309,10 +309,16 @@ function Thumb({cat,img,item,className=""}){
 const Tag = ({children}) => (
   <span className="inline-block bg-red-600 text-white text-[11px] font-semibold px-2 py-0.5 rounded">{children}</span>
 );
-function BrandBadge({small=false}){
+function BrandBadge({small=false,circle=false}){
   const [bad,setBad]=useState(false);
   const logoUrl=SITE.brand?.logoUrl||"";
   React.useEffect(()=>{setBad(false)},[logoUrl]);
+  if(circle){
+    if(logoUrl && !bad){
+      return <img src={logoUrl} alt={SITE.brand?.logoText||"HT9"} onError={()=>setBad(true)} className="w-8 h-8 rounded-full object-contain bg-white border border-neutral-200 dark:border-neutral-700 p-0.5 shrink-0"/>;
+    }
+    return <div className="w-8 h-8 rounded-full bg-red-600 text-white font-black flex items-center justify-center text-[11px] shrink-0" style={{fontFamily:"Inter,sans-serif"}}>{SITE.brand?.logoText||"HT9"}</div>;
+  }
   if(logoUrl && !bad){
     return <img src={logoUrl} alt={SITE.brand?.logoText||"HT9"} onError={()=>setBad(true)} className={small?"h-8 max-w-[130px] object-contain mx-auto":"h-10 max-w-[160px] object-contain"}/>;
   }
@@ -546,7 +552,7 @@ function Article({n}){
         <h1 itemProp="headline" className="mt-3 text-2xl sm:text-4xl font-extrabold leading-snug sm:leading-tight">{n.t}</h1>
         {!n.custom && <p className="mt-3 text-base sm:text-lg text-neutral-600 dark:text-neutral-400 leading-relaxed">{descOf(n)}</p>}
         <div className="mt-4 flex items-center gap-3 text-xs text-neutral-500 border-y border-neutral-200 dark:border-neutral-800 py-3">
-          <div className="w-8 h-8 rounded-full bg-red-600 text-white font-black flex items-center justify-center text-[11px]" style={{fontFamily:"Inter,sans-serif"}}>{SITE.brand?.logoText||"HT9"}</div>
+          <BrandBadge circle/>
           <div><div className="font-semibold text-neutral-800 dark:text-neutral-200">{L("HT9 డెస్క్")}</div>
             {n.time}</div>
         </div>
@@ -1068,7 +1074,13 @@ function EPaperAdmin({onBack}){
       const {error}=await db.from("ht9_site_settings").upsert({id:1,data:payload,updated_at:new Date().toISOString()},{onConflict:"id"});
       if(error)throw error;
       SITE=payload;
-      const toDelete=[...removedUrls,...evicted.flatMap(e=>Array.isArray(e.pages)?e.pages:[])];
+      const toDelete=[
+        ...removedUrls,
+        ...evicted.flatMap(e=>[
+          ...(e.pdfUrl?[e.pdfUrl]:[]),
+          ...(Array.isArray(e.pages)?e.pages:[])
+        ])
+      ];
       for(const url of new Set(toDelete)) await deleteReplacedStorageImage(url,"",null);
       window.dispatchEvent(new Event("ht9-settings"));
       setMsg(doneMsg);
@@ -1085,7 +1097,10 @@ function EPaperAdmin({onBack}){
       const oldEd=editions.find(x=>x.id===editEpId);
       const item={id:editEpId,date:date.trim(),title:title.trim()||"HT9 ePaper",pdfUrl:pdfUrl.trim(),pages};
       const nextList=editions.map(x=>x.id===editEpId?item:x);
-      const removedUrls=(oldEd?.pages||[]).filter(u=>!pages.includes(u));
+      const removedUrls=[
+        ...(oldEd?.pdfUrl && oldEd.pdfUrl !== pdfUrl.trim() ? [oldEd.pdfUrl] : []),
+        ...(oldEd?.pages||[]).filter(u=>!pages.includes(u))
+      ];
       const ok=await saveList(nextList,"ePaper slot replaced and old files removed.",removedUrls);
       if(ok)resetForm();
     }else{
@@ -1097,7 +1112,11 @@ function EPaperAdmin({onBack}){
   const removeEdition=async ed=>{
     if(!window.confirm("Delete this ePaper edition?"))return;
     const nextList=editions.filter(x=>x.id!==ed.id);
-    const ok=await saveList(nextList,"ePaper deleted.",Array.isArray(ed.pages)?ed.pages:[]);
+    const removedUrls=[
+      ...(ed.pdfUrl?[ed.pdfUrl]:[]),
+      ...(Array.isArray(ed.pages)?ed.pages:[])
+    ];
+    const ok=await saveList(nextList,"ePaper deleted.",removedUrls);
     if(ok&&editEpId===ed.id)resetForm();
   };
   return (
@@ -1105,7 +1124,7 @@ function EPaperAdmin({onBack}){
       <div>
         <button type="button" onClick={onBack} className="text-sm text-red-600 underline mb-3">← Back to homepage view</button>
         <h2 className="text-xl font-semibold">📰 {X("ఈ-పేపర్ నిర్వహణ","ई-पेपर प्रबंधन","Manage ePaper")}</h2>
-        <p className="text-sm text-neutral-500 mt-1">Keeps up to {MAX_EPAPERS} editions on cycle. Replacing a slot or exceeding {MAX_EPAPERS} editions automatically deletes old data and images.</p>
+        <p className="text-sm text-neutral-500 mt-1">Keeps up to {MAX_EPAPERS} editions on cycle. Replacing a slot or exceeding {MAX_EPAPERS} editions automatically deletes old data, images, and Supabase-hosted PDFs.</p>
       </div>
       <form onSubmit={publishEdition} className="border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4 sm:p-5 space-y-4">
         <div className="font-bold text-sm">{editEpId?"Replace ePaper slot":"Add new ePaper edition"}</div>
@@ -1238,28 +1257,38 @@ function PasswordSettings({onBack}){
   );
 }
 const HT9_BUCKET = "ht9-images";
-const HT9_PUBLIC_PREFIX = `${SUPABASE_URL}/storage/v1/object/public/${HT9_BUCKET}/`;
+const HT9_STORAGE_PREFIX = `${SUPABASE_URL}/storage/v1/object/public/`;
 
-function storagePathFromUrl(url) {
+function storageRefFromUrl(url) {
   if (!url || typeof url !== "string") return null;
   const clean = url.split("?")[0];
-  if (!clean.startsWith(HT9_PUBLIC_PREFIX)) return null;
-  return decodeURIComponent(clean.slice(HT9_PUBLIC_PREFIX.length));
+  if (!clean.startsWith(HT9_STORAGE_PREFIX)) return null;
+  const rest = clean.slice(HT9_STORAGE_PREFIX.length);
+  const slash = rest.indexOf("/");
+  if (slash <= 0 || slash === rest.length - 1) return null;
+  return {
+    bucket: rest.slice(0, slash),
+    path: decodeURIComponent(rest.slice(slash + 1))
+  };
 }
+const sameStorageRef = (a, b) => !!a && !!b && a.bucket === b.bucket && a.path === b.path;
+
 async function deleteReplacedStorageImage(oldUrl, newUrl, excludeStoryId = null) {
   if (!db) return;
-  const oldPath = storagePathFromUrl(oldUrl);
-  const newPath = storagePathFromUrl(newUrl);
-  if (!oldPath || oldPath === newPath) return;
+  const oldRef = storageRefFromUrl(oldUrl);
+  const newRef = storageRefFromUrl(newUrl);
+  if (!oldRef || sameStorageRef(oldRef, newRef)) return;
 
   const inNews = (RAW || []).some(
-    (n) => n.id != null && String(n.id) !== String(excludeStoryId) && storagePathFromUrl(n.img) === oldPath
+    (n) => n.id != null && String(n.id) !== String(excludeStoryId) && sameStorageRef(storageRefFromUrl(n.img), oldRef)
   );
   if (inNews) return;
 
-  if (storagePathFromUrl(SITE.brand?.logoUrl) === oldPath) return;
+  if (sameStorageRef(storageRefFromUrl(SITE.brand?.logoUrl), oldRef)) return;
   const inEpaper = (SITE.epaper || []).some(
-    (ed) => Array.isArray(ed.pages) && ed.pages.some((p) => storagePathFromUrl(p) === oldPath)
+    (ed) =>
+      sameStorageRef(storageRefFromUrl(ed.pdfUrl), oldRef) ||
+      (Array.isArray(ed.pages) && ed.pages.some((p) => sameStorageRef(storageRefFromUrl(p), oldRef)))
   );
   if (inEpaper) return;
 
@@ -1270,13 +1299,13 @@ async function deleteReplacedStorageImage(oldUrl, newUrl, excludeStoryId = null)
     .limit(1);
 
   if (overrideErr) {
-    console.warn("Skipping image delete, override check failed:", overrideErr.message);
+    console.warn("Skipping file delete, override check failed:", overrideErr.message);
     return;
   }
   if (overrides && overrides.length) return;
 
-  const { error } = await db.storage.from(HT9_BUCKET).remove([oldPath]);
-  if (error) console.warn("Could not delete old image:", error.message);
+  const { error } = await db.storage.from(oldRef.bucket).remove([oldRef.path]);
+  if (error) console.warn("Could not delete old storage file:", error.message);
 }
 function Admin({onChange,active}){
   const [ok,setOk] = useState(false);
@@ -1601,6 +1630,11 @@ function App(){
   React.useEffect(()=>{
     window.scrollTo(0,0);
     document.documentElement.lang = LANG;
+    let fav=document.head.querySelector('link[rel="icon"]');
+    if(settings.brand?.logoUrl){
+      if(!fav){fav=document.createElement("link");fav.rel="icon";document.head.appendChild(fav);}
+      fav.href=settings.brand.logoUrl;
+    }else if(fav){fav.remove();}
     setMeta("robots",admin?"noindex,nofollow":"index,follow");
     const brandName=(SITE.brand?.titleEn||"Hyderabad Times 9")+" - "+(SITE.brand?.logoText||"HT9");
     let ld = document.getElementById("ld");
@@ -1610,14 +1644,14 @@ function App(){
       document.title = n.t+" | "+(SITE.brand?.logoText||"HT9");
       setMeta("description",d); setMeta("og:title",n.t,"property"); setMeta("og:description",d,"property"); setMeta("og:type","article","property"); setMeta("twitter:card","summary_large_image");
       if(!ld){ ld=document.createElement("script"); ld.id="ld"; ld.type="application/ld+json"; document.head.appendChild(ld); }
-      ld.textContent = JSON.stringify({"@context":"https://schema.org","@type":"NewsArticle",headline:n.t,description:d,inLanguage:LANG,articleSection:n.cat,author:{"@type":"Organization",name:SITE.brand?.logoText||"HT9"},publisher:{"@type":"Organization",name:SITE.brand?.titleEn||"Hyderabad Times 9"}});
+      ld.textContent = JSON.stringify({"@context":"https://schema.org","@type":"NewsArticle",headline:n.t,description:d,inLanguage:LANG,articleSection:n.cat,author:{"@type":"Organization",name:SITE.brand?.logoText||"HT9"},publisher:{"@type":"Organization",name:SITE.brand?.titleEn||"Hyderabad Times 9",...(settings.brand?.logoUrl?{logo:{"@type":"ImageObject",url:settings.brand.logoUrl}}:{})}});
     } else {
       document.title = brandName;
       setMeta("description","హైదరాబాద్, తెలంగాణ తాజా తెలుగు వార్తలు: క్రైమ్, రాజకీయాలు, వైరల్, వినోదం — HT9");
       setMeta("og:type","website","property");
       if(ld) ld.remove();
     }
-  },[id,admin,lang,pg,settings.brand?.titleEn,settings.brand?.logoText]);
+  },[id,admin,lang,pg,settings.brand?.titleEn,settings.brand?.logoText,settings.brand?.logoUrl]);
   const pick = c => { setActive(c); if(!admin&&(id||pg||location.hash.startsWith("#story-"))) goto(null); };
   const bt = "h-10 min-w-10 rounded-full flex items-center justify-center text-sm font-normal text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800";
   const tools = (
