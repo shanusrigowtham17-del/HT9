@@ -93,6 +93,8 @@ const imgSty = item => {
 };
 
 const ADMIN_HASH = "#_proprieter";
+const MAX_STORIES = 60;
+const MAX_EPAPERS = 7;
 const CATS = ["హైదరాబాద్","తెలంగాణ","జాతీయం","అంతర్జాతీయం","వైరల్","క్రైమ్","రాజకీయాలు","వినోదం","సినిమా","క్రీడలు","ఉద్యోగాలు / విద్య","వ్యాపారం / బంగారం ధరలు"];
 const STYLE = {
   "హైదరాబాద్":["from-rose-600 to-orange-500","🏙️"],
@@ -160,6 +162,15 @@ function persistTrCache() {
   const keys = Object.keys(trCache);
   if (keys.length > TR_MAX_ENTRIES) for (const k of keys.slice(0, keys.length - TR_MAX_ENTRIES)) delete trCache[k];
   jset(TR_CACHE_KEY, trCache);
+}
+
+function purgeStoryTrCache(storyId) {
+  const prefix = `${storyId}:`;
+  let removed = false;
+  for (const k of Object.keys(trCache)) {
+    if (k.startsWith(prefix)) { delete trCache[k]; removed = true; }
+  }
+  if (removed) persistTrCache();
 }
 
 function splitForTranslate(text, limit = 450) {
@@ -632,7 +643,7 @@ function safeSiteSettings(raw){
   if(typeof e.pdfUrl==="string"&&e.pdfUrl.trim()){try{const u=new URL(e.pdfUrl.trim());if(u.protocol==="https:"&&!u.username&&!u.password)pdfUrl=u.href}catch(err){}}
   const epPages=Array.isArray(e.pages)?e.pages.filter(p=>{try{const u=new URL(p);return u.protocol==="https:"&&!u.username&&!u.password}catch(err){return false}}).slice(0,40):[];
   return {id,date,title,pdfUrl,pages:epPages};
- }).filter(e=>e.pdfUrl||e.pages.length).slice(0,30):[];
+ }).filter(e=>e.pdfUrl||e.pages.length).slice(0,MAX_EPAPERS):[];
  return {nav:allowed(x.nav,CATS),widgets:allowed(x.widgets,WIDGET_KEYS),social,sections,hiddenReels,hiddenYouTube,videoSizes,brand,ui,breaking,pages,epaper};
 }
 function useSiteSettings(){
@@ -941,12 +952,14 @@ function SiteSettings({focus="all",onBack}){
     en:breakingText.en.split("\n").map(s=>s.trim()).filter(Boolean)
    }
   };
+  const prevLogo=SITE.brand?.logoUrl||"";
   const payload=safeSiteSettings({...draft,breaking:parsedBreaking});
   setBusy(true);
   try{
    const {error}=await db.from("ht9_site_settings").upsert({id:1,data:payload,updated_at:new Date().toISOString()},{onConflict:"id"});
    if(error)throw error;
    SITE=payload;
+   if(prevLogo && prevLogo!==payload.brand.logoUrl){await deleteReplacedStorageImage(prevLogo,payload.brand.logoUrl,null);}
    window.dispatchEvent(new Event("ht9-settings"));
    setMessage("Site settings published.");
   }catch(e){setMessage("Settings could not be published: "+e.message)}finally{setBusy(false)}
@@ -1011,6 +1024,7 @@ function SiteSettings({focus="all",onBack}){
  <div className="flex gap-3 items-center"><button disabled={busy||uploadingLogo} className="bg-red-600 text-white px-4 py-2 rounded-lg" onClick={publish}>{busy?"Publishing…":"Publish settings"}</button><span role="status" className="text-sm">{message}</span></div></section>;
 }
 function EPaperAdmin({onBack}){
+  const [editEpId,setEditEpId]=useState(null);
   const [title,setTitle]=useState("");
   const [date,setDate]=useState(()=>new Date().toISOString().slice(0,10));
   const [pdfUrl,setPdfUrl]=useState("");
@@ -1020,6 +1034,8 @@ function EPaperAdmin({onBack}){
   const [msg,setMsg]=useState("");
   const editions=SITE.epaper||[];
   const inp="w-full mt-1 border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 rounded-lg px-3 py-2 text-sm";
+  const resetForm=()=>{setEditEpId(null);setTitle("");setDate(new Date().toISOString().slice(0,10));setPdfUrl("");setPages([]);};
+  const startEdit=ed=>{setEditEpId(ed.id);setTitle(ed.title||"");setDate(ed.date||new Date().toISOString().slice(0,10));setPdfUrl(ed.pdfUrl||"");setPages(Array.isArray(ed.pages)?[...ed.pages]:[]);setMsg("");window.scrollTo(0,0);};
   const uploadPages=async e=>{
     const files=Array.from(e.target.files||[]);
     if(!files.length||!db)return;
@@ -1038,18 +1054,22 @@ function EPaperAdmin({onBack}){
         uploaded.push(data.publicUrl);
       }
       setPages(prev=>[...prev,...uploaded]);
-      setMsg(uploaded.length+" page(s) uploaded. Click Publish ePaper.");
+      setMsg(uploaded.length+" page(s) uploaded. Click "+(editEpId?"Replace ePaper":"Publish ePaper")+".");
     }catch(err){setMsg("Upload failed: "+err.message)}
     finally{setUploading(false);e.target.value="";}
   };
-  const saveList=async(nextList,doneMsg)=>{
-    if(!db)return;
+  const saveList=async(nextList,doneMsg,removedUrls=[])=>{
+    if(!db)return false;
     setBusy(true);setMsg("");
     try{
-      const payload=safeSiteSettings({...SITE,epaper:nextList});
+      const kept=nextList.slice(0,MAX_EPAPERS);
+      const evicted=nextList.slice(MAX_EPAPERS);
+      const payload=safeSiteSettings({...SITE,epaper:kept});
       const {error}=await db.from("ht9_site_settings").upsert({id:1,data:payload,updated_at:new Date().toISOString()},{onConflict:"id"});
       if(error)throw error;
       SITE=payload;
+      const toDelete=[...removedUrls,...evicted.flatMap(e=>Array.isArray(e.pages)?e.pages:[])];
+      for(const url of new Set(toDelete)) await deleteReplacedStorageImage(url,"",null);
       window.dispatchEvent(new Event("ht9-settings"));
       setMsg(doneMsg);
       return true;
@@ -1061,26 +1081,34 @@ function EPaperAdmin({onBack}){
     if(busy||uploading)return;
     if(pdfUrl.trim()){try{const u=new URL(pdfUrl.trim());if(u.protocol!=="https:"||u.username||u.password)throw Error()}catch(err){setMsg("Enter a valid HTTPS PDF/Drive link.");return}}
     if(!pdfUrl.trim()&&!pages.length){setMsg("Upload at least one page image or enter a PDF link.");return}
-    const item={id:String(Date.now()),date:date.trim(),title:title.trim()||"HT9 ePaper",pdfUrl:pdfUrl.trim(),pages};
-    const ok=await saveList([item,...editions],"ePaper published.");
-    if(ok){setTitle("");setPdfUrl("");setPages([]);}
+    if(editEpId){
+      const oldEd=editions.find(x=>x.id===editEpId);
+      const item={id:editEpId,date:date.trim(),title:title.trim()||"HT9 ePaper",pdfUrl:pdfUrl.trim(),pages};
+      const nextList=editions.map(x=>x.id===editEpId?item:x);
+      const removedUrls=(oldEd?.pages||[]).filter(u=>!pages.includes(u));
+      const ok=await saveList(nextList,"ePaper slot replaced and old files removed.",removedUrls);
+      if(ok)resetForm();
+    }else{
+      const item={id:String(Date.now()),date:date.trim(),title:title.trim()||"HT9 ePaper",pdfUrl:pdfUrl.trim(),pages};
+      const ok=await saveList([item,...editions],"ePaper published.");
+      if(ok)resetForm();
+    }
   };
   const removeEdition=async ed=>{
     if(!window.confirm("Delete this ePaper edition?"))return;
     const nextList=editions.filter(x=>x.id!==ed.id);
-    const ok=await saveList(nextList,"ePaper deleted.");
-    if(ok&&Array.isArray(ed.pages)){
-      for(const p of ed.pages) await deleteReplacedStorageImage(p,"",null);
-    }
+    const ok=await saveList(nextList,"ePaper deleted.",Array.isArray(ed.pages)?ed.pages:[]);
+    if(ok&&editEpId===ed.id)resetForm();
   };
   return (
     <section className="mt-6 space-y-6">
       <div>
         <button type="button" onClick={onBack} className="text-sm text-red-600 underline mb-3">← Back to homepage view</button>
         <h2 className="text-xl font-semibold">📰 {X("ఈ-పేపర్ నిర్వహణ","ई-पेपर प्रबंधन","Manage ePaper")}</h2>
-        <p className="text-sm text-neutral-500 mt-1">Upload ePaper page images and/or paste an HTTPS PDF / Google Drive link.</p>
+        <p className="text-sm text-neutral-500 mt-1">Keeps up to {MAX_EPAPERS} editions on cycle. Replacing a slot or exceeding {MAX_EPAPERS} editions automatically deletes old data and images.</p>
       </div>
       <form onSubmit={publishEdition} className="border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4 sm:p-5 space-y-4">
+        <div className="font-bold text-sm">{editEpId?"Replace ePaper slot":"Add new ePaper edition"}</div>
         <div className="grid sm:grid-cols-2 gap-3">
           <label className="text-sm font-semibold">Edition title<input className={inp} value={title} onChange={e=>setTitle(e.target.value)} placeholder="Hyderabad Main Edition"/></label>
           <label className="text-sm font-semibold">Date<input type="date" className={inp} value={date} onChange={e=>setDate(e.target.value)}/></label>
@@ -1102,12 +1130,13 @@ function EPaperAdmin({onBack}){
           </div>
         )}
         <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" disabled={busy||uploading} className="bg-red-600 text-white font-semibold px-4 py-2 rounded-lg hover:bg-red-700 disabled:opacity-50">{busy?"Publishing…":"Publish ePaper"}</button>
+          <button type="submit" disabled={busy||uploading} className="bg-red-600 text-white font-semibold px-4 py-2 rounded-lg hover:bg-red-700 disabled:opacity-50">{busy?"Saving…":editEpId?"Replace ePaper":"Publish ePaper"}</button>
+          {editEpId&&<button type="button" disabled={busy||uploading} onClick={resetForm} className="px-4 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 text-sm">Cancel</button>}
           <span role="status" className="text-sm text-green-700 dark:text-green-400">{msg}</span>
         </div>
       </form>
       <div className="space-y-3">
-        <h3 className="font-bold text-base">Published editions ({editions.length})</h3>
+        <h3 className="font-bold text-base">Published editions ({editions.length}/{MAX_EPAPERS})</h3>
         {!editions.length&&<p className="text-sm text-neutral-500">No ePaper editions published yet.</p>}
         {editions.map(ed=>(
           <div key={ed.id} className="flex flex-wrap items-center justify-between gap-3 border border-neutral-200 dark:border-neutral-800 rounded-xl p-3">
@@ -1117,6 +1146,7 @@ function EPaperAdmin({onBack}){
             </div>
             <div className="flex items-center gap-2 text-xs">
               <a href="#epaper" className="px-3 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700">View</a>
+              <button type="button" disabled={busy} onClick={()=>startEdit(ed)} className="px-3 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700">Edit / Replace</button>
               <button type="button" disabled={busy} onClick={()=>removeEdition(ed)} className="px-3 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 text-red-600">Delete</button>
             </div>
           </div>
@@ -1227,6 +1257,12 @@ async function deleteReplacedStorageImage(oldUrl, newUrl, excludeStoryId = null)
   );
   if (inNews) return;
 
+  if (storagePathFromUrl(SITE.brand?.logoUrl) === oldPath) return;
+  const inEpaper = (SITE.epaper || []).some(
+    (ed) => Array.isArray(ed.pages) && ed.pages.some((p) => storagePathFromUrl(p) === oldPath)
+  );
+  if (inEpaper) return;
+
   const { data: overrides, error: overrideErr } = await db
     .from("ht9_feed_overrides")
     .select("image_url")
@@ -1305,13 +1341,32 @@ function Admin({onChange,active}){
       const {data,error}=await db.from("ht9_news").upsert({id:item.id,data:item}).select("id");
       if(error)throw error;
       if(!data?.some(row=>Number(row.id)===item.id))throw Error("The save could not be verified. Please sign in again and retry.");
-      if(old?.img && old.img !== item.img){await deleteReplacedStorageImage(old.img,item.img,item.id);}
+      if(old){purgeStoryTrCache(item.id);}
+      let evicted=[];
+      if(!draftMode){
+        const merged=[item,...stories.filter(x=>x.id!==item.id)].filter(x=>x.st!=="draft").sort((a,b)=>b.id-a.id);
+        if(merged.length>MAX_STORIES){
+          const keep=new Set(merged.slice(0,MAX_STORIES).map(x=>x.id));
+          merged.forEach(x=>{if(x.hero||x.id===item.id)keep.add(x.id);});
+          evicted=merged.filter(x=>!keep.has(x.id));
+          if(evicted.length){
+            const {error:delErr}=await db.from("ht9_news").delete().in("id",evicted.map(x=>x.id));
+            if(delErr)console.warn("Could not trim oldest stories:",delErr.message);
+            else evicted.forEach(x=>purgeStoryTrCache(x.id));
+          }
+        }
+      }
       setF(EMPTY);setEditId(null);
       const names={te:"Telugu",hi:"Hindi",en:"English"};
       const languages=Object.keys(titles).filter(k=>titles[k]).map(k=>names[k]).join(", ");
       const notice=draftMode?X("డ్రాఫ్ట్ సేవ్ అయింది.","ड्राफ्ट सहेज लिया गया।","Draft saved."):X("వార్త ప్రచురించబడింది.","खबर प्रकाशित हो गई है।","Story published.");
       setMsg(notice+" "+(draftMode?"":("Available in: "+languages+". Titles and article text for each language are edited separately.")));
-      try{await refreshNews();onChange()}catch(e){setMsg(notice+" The list could not refresh; reload the page to check it.")}
+      try{
+        await refreshNews();
+        if(old?.img && old.img !== item.img){await deleteReplacedStorageImage(old.img,item.img,item.id);}
+        for(const ev of evicted){if(ev.img)await deleteReplacedStorageImage(ev.img,"",ev.id);}
+        onChange();
+      }catch(e){setMsg(notice+" The list could not refresh; reload the page to check it.")}
     } catch(e){setMsg("Could not publish or save: "+(e?.message||"Please check your connection and try again."));}
     finally{setPublishing(false)}
   };
@@ -1405,7 +1460,7 @@ function Admin({onChange,active}){
       </section>
 
       <section className="mt-8">
-        <h2 className="font-bold text-lg mb-3">{X("అన్ని వార్తలు","सभी खबरें","All stories")} ({stories.length})</h2>
+        <h2 className="font-bold text-lg mb-3">{X("అన్ని వార్తలు","सभी खबरें","All stories")} ({stories.length}/{MAX_STORIES})</h2>
         <div className="space-y-3">
           {stories.map(n=>(
             <div key={n.id} className="flex gap-3 items-center border border-neutral-200 dark:border-neutral-800 rounded-xl p-2">
@@ -1422,7 +1477,7 @@ function Admin({onChange,active}){
               <div className="flex flex-col sm:flex-row gap-1.5 text-xs shrink-0">
                 <button className={lbtn} onClick={()=>edit(n)}>{X("ఎడిట్","संपादित करें","Edit")}</button>
                 {del===n.id
-                  ? <button className="px-3 py-1.5 rounded-lg bg-red-600 text-white" onClick={async()=>{const ok=await commit(stories.filter(x=>x.id!==n.id),"తొలగించబడింది");if(ok&&n.img)await deleteReplacedStorageImage(n.img,"",n.id);setDel(null);}}>నిజమే?</button>
+                  ? <button className="px-3 py-1.5 rounded-lg bg-red-600 text-white" onClick={async()=>{const ok=await commit(stories.filter(x=>x.id!==n.id),"తొలగించబడింది");if(ok){purgeStoryTrCache(n.id);if(n.img)await deleteReplacedStorageImage(n.img,"",n.id);}setDel(null);}}>నిజమే?</button>
                   : <button className={lbtn+" text-red-600"} onClick={()=>{setDel(n.id);setTimeout(()=>setDel(null),5000);}}>{X("డిలీట్","हटाएं","Delete")}</button>}
               </div>
             </div>
